@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'core/app_theme.dart';
 import 'core/app_routes.dart';
+import 'onboarding/intro_page.dart';
 import 'onboarding/onboarding_page.dart';
 import 'auth/login_page.dart';
 import 'auth/university_login_page.dart';
@@ -28,8 +29,9 @@ class UniloopApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: settings.mode,
-          initialRoute: AppRoutes.onboarding,
+          initialRoute: AppRoutes.intro,
           routes: {
+            AppRoutes.intro: (_) => const IntroPage(),
             AppRoutes.onboarding: (_) => OnboardingPage(),
             AppRoutes.login: (_) => LoginPage(),
             AppRoutes.universityMember: (_) => UniversityMemberPage(),

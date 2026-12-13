@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: uniloop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: uniloop
+      MYSQL_USER: uniloop_app
+      MYSQL_PASSWORD: uniloop_dev_password
+      MYSQL_ROOT_PASSWORD: uniloop_root_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - uniloop_mysql_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uuniloop_app", "-puniloop_dev_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  uniloop_mysql_data:

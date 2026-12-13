@@ -1,772 +1,396 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../club_theme_config.dart';
 import 'gdg_colors.dart';
 
-/// Custom-themed public page for the Google Developer Group club.
-///
-/// Uses a **white/light background** with Google brand colours and
-/// pixel-art-inspired decorations to match the GDG visual identity.
 class GdgClubPage extends StatelessWidget {
-  const GdgClubPage({super.key, required this.data});
-
+  const GdgClubPage({
+    super.key,
+    required this.data,
+    this.onEdit,
+    this.onRefresh,
+    this.preview = false,
+  });
   final ClubPageData data;
+  final VoidCallback? onEdit;
+  final VoidCallback? onRefresh;
+  final bool preview;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: GdgColors.background,
-      body: CustomScrollView(
-        slivers: [
-          // ────────────── 1. HERO APP BAR ──────────────
-          SliverAppBar(
-            expandedHeight: 200,
-            pinned: true,
-            backgroundColor: GdgColors.surface,
-            iconTheme: const IconThemeData(color: GdgColors.textPrimary),
-            flexibleSpace: FlexibleSpaceBar(background: _buildHero()),
-            title: const Text(
-              'GDG',
-              style: TextStyle(
-                color: GdgColors.textPrimary,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ),
-
-          // ────────────── BODY ──────────────
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 2. Featured event banner
-                if (data.events.isNotEmpty)
-                  _buildFeaturedEvent(data.events.first),
-
-                // 3. About section
-                _buildAbout(),
-
-                // 4. Upcoming events
-                if (data.events.where((e) => e.isUpcoming).length > 1)
-                  _buildUpcomingEvents(),
-
-                // 5. Our team
-                if (data.team.isNotEmpty) _buildTeam(),
-
-                // 6. Past highlights
-                if (data.pastHighlights.isNotEmpty) _buildPastHighlights(),
-
-                // 7. Social links
-                if (data.socialLinks.isNotEmpty) _buildSocialLinks(),
-
-                const SizedBox(height: 40),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // 1. HERO
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildHero() {
-    return Container(
-      decoration: BoxDecoration(
-        color: GdgColors.surface,
-        border: Border(
-          bottom: BorderSide(color: GdgColors.cardBorder, width: 1),
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Decorative Google-colour bar at top
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Row(
-              children: GdgColors.googleColors
-                  .map((c) => Expanded(child: Container(height: 4, color: c)))
-                  .toList(),
-            ),
-          ),
-
-          // Pixel sparkles decoration
-          ..._buildPixelSparkles(),
-
-          // Center content
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 60),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // GDG logo (4 coloured dots)
-                  _buildGdgLogo(),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Google Developer Group',
-                    style: TextStyle(
-                      color: GdgColors.textPrimary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.instituteName,
-                    style: const TextStyle(
-                      color: GdgColors.blue,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGdgLogo() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: GdgColors.googleColors
-          .map(
-            (c) => Container(
-              width: 16,
-              height: 16,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(
-                color: c,
-                borderRadius: BorderRadius.circular(3), // slightly pixelated
-              ),
-            ),
-          )
-          .toList(),
-    );
-  }
-
-  List<Widget> _buildPixelSparkles() {
-    // Small decorative crosses at random spots
-    return [
-      _pixelCross(top: 80, left: 30, color: GdgColors.blue),
-      _pixelCross(top: 120, right: 40, color: GdgColors.yellow),
-      _pixelCross(top: 160, left: 60, color: GdgColors.green),
-      _pixelCross(top: 100, right: 80, color: GdgColors.red),
-    ];
-  }
-
-  Widget _pixelCross({
-    double? top,
-    double? left,
-    double? right,
-    required Color color,
-  }) {
-    return Positioned(
-      top: top,
-      left: left,
-      right: right,
-      child: SizedBox(
-        width: 12,
-        height: 12,
-        child: CustomPaint(painter: _PixelCrossPainter(color: color)),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // 2. FEATURED EVENT
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildFeaturedEvent(ClubEvent event) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: GdgColors.surface,
-          borderRadius: BorderRadius.circular(4), // pixel-sharp
-          border: Border.all(color: GdgColors.blue, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: GdgColors.blue.withValues(alpha: 0.10),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top colour bar (pixel-game style)
-            Row(
-              children: GdgColors.googleColors
-                  .map((c) => Expanded(child: Container(height: 6, color: c)))
-                  .toList(),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Category chip
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: GdgColors.blue.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: Text(
-                      event.category.toUpperCase(),
-                      style: const TextStyle(
-                        color: GdgColors.blue,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Title
-                  Text(
-                    event.title,
-                    style: const TextStyle(
-                      color: GdgColors.textPrimary,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  if (event.description.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      event.description,
-                      style: const TextStyle(
-                        color: GdgColors.textSecondary,
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-
-                  // Event info row (Date | Time | Venue)
-                  Row(
-                    children: [
-                      _eventInfoChip(
-                        Icons.calendar_today,
-                        event.date,
-                        GdgColors.blue,
-                      ),
-                      const SizedBox(width: 8),
-                      _eventInfoChip(
-                        Icons.access_time,
-                        event.time,
-                        GdgColors.green,
-                      ),
-                      const SizedBox(width: 8),
-                      _eventInfoChip(Icons.place, event.venue, GdgColors.red),
-                    ],
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Register button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // TODO: Registration flow
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: GdgColors.blue,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text(
-                        'Register Now',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _eventInfoChip(IconData icon, String text, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: color.withValues(alpha: 0.20)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 4),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // 3. ABOUT
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildAbout() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('About Us', GdgColors.green),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: GdgColors.surface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: GdgColors.cardBorder),
-            ),
+    final wide = MediaQuery.sizeOf(context).width >= 820;
+    final events = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading(context, 'Events', GdgColors.blue),
+        if (data.events.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              data.description,
-              style: const TextStyle(
-                color: GdgColors.textSecondary,
-                fontSize: 14,
-                height: 1.6,
-              ),
+              'No upcoming events yet. Check back for the next workshop.',
             ),
           ),
+        for (final event in data.events) eventCard(context, event),
+        if (data.pastHighlights.isNotEmpty) ...[
+          heading(context, 'Highlights', GdgColors.yellow),
+          for (final highlight in data.pastHighlights)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(highlight),
+            ),
+        ],
+      ],
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading(context, 'About GDG', GdgColors.green),
+        SelectableText(
+          data.description,
+          style: const TextStyle(fontSize: 16, height: 1.6),
+        ),
+        if (data.socialLinks.isNotEmpty) ...[
           const SizedBox(height: 16),
-
-          // Quick stats row
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              _statCard('${data.team.length}+', 'Members', GdgColors.blue),
-              const SizedBox(width: 10),
-              _statCard('${data.events.length}', 'Events', GdgColors.red),
-              const SizedBox(width: 10),
-              _statCard(
-                '${data.pastHighlights.length}',
-                'Highlights',
-                GdgColors.yellow,
-              ),
+              for (final link in data.socialLinks.entries)
+                OutlinedButton.icon(
+                  onPressed: () => open(context, link.value),
+                  icon: const Icon(Icons.north_east, size: 16),
+                  label: Text(link.key),
+                ),
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _statCard(String value, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: GdgColors.surface,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(
-                color: GdgColors.textSecondary,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // 4. UPCOMING EVENTS
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildUpcomingEvents() {
-    final upcoming = data.events.where((e) => e.isUpcoming).skip(1).toList();
-    if (upcoming.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _sectionTitle('Upcoming Events', GdgColors.blue),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 160,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: upcoming.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
-              itemBuilder: (context, i) => _upcomingEventCard(upcoming[i], i),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _upcomingEventCard(ClubEvent event, int index) {
-    final color = GdgColors.googleColors[index % 4];
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: GdgColors.surface,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(2),
+        if (data.team.isNotEmpty) ...[
+          heading(context, 'Our team', GdgColors.red),
+          for (final (i, member) in data.team.indexed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: GdgColors.googleColors[i % 4].withValues(
+                  alpha: .2,
                 ),
                 child: Text(
-                  event.category,
+                  member.name.isEmpty
+                      ? '?'
+                      : member.name.characters.first.toUpperCase(),
                   style: TextStyle(
-                    color: color,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                event.title,
-                style: const TextStyle(
-                  color: GdgColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              title: Text(member.name),
+              subtitle: Text(
+                [
+                  member.role,
+                  member.department,
+                ].where((v) => v.isNotEmpty).join(' · '),
               ),
-            ],
-          ),
-          Row(
-            children: [
-              Icon(Icons.calendar_today, size: 13, color: color),
-              const SizedBox(width: 6),
-              Text(
-                '${event.date} • ${event.time}',
-                style: const TextStyle(
-                  color: GdgColors.textSecondary,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
+            ),
         ],
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(preview ? 'Page preview' : 'GDG'),
+        actions: [
+          if (onRefresh != null)
+            IconButton(
+              tooltip: 'Refresh',
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh),
+            ),
+          if (onEdit != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Tooltip(
+                message: 'Edit GDG',
+                child: FilledButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 17),
+                  label: const Text('Edit'),
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  wide ? 32 : 16,
+                  16,
+                  wide ? 32 : 16,
+                  56,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: const Color(0xff142c59),
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Stack(
+                        fit: StackFit.passthrough,
+                        children: [
+                          Positioned.fill(
+                            child: Opacity(
+                              opacity: wide ? 1 : .22,
+                              child: CustomPaint(painter: _ClubArtwork()),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.all(wide ? 44 : 24),
+                            child: FractionallySizedBox(
+                              widthFactor: wide ? 0.66 : 0.88,
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    data.instituteName.toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Color(0xffbddeff),
+                                      letterSpacing: 2.2,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  Text(
+                                    data.clubName,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.08,
+                                      letterSpacing: -1,
+                                      fontSize: wide ? 48 : 32,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Row(
+                                    children: [
+                                      for (final color
+                                          in GdgColors.googleColors)
+                                        Container(
+                                          width: 24,
+                                          height: 5,
+                                          margin: const EdgeInsets.only(
+                                            right: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: color,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (wide)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 6, child: events),
+                          const SizedBox(width: 48),
+                          Expanded(flex: 5, child: details),
+                        ],
+                      )
+                    else ...[
+                      if (data.events.isEmpty) details,
+                      events,
+                      if (data.events.isNotEmpty) details,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // 5. TEAM
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildTeam() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+  Widget heading(BuildContext context, String title, Color color) => Padding(
+    padding: const EdgeInsets.only(top: 30, bottom: 14),
+    child: Row(
+      children: [
+        Container(
+          width: 5,
+          height: 23,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget eventCard(BuildContext context, ClubEvent event) => Card(
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 16),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(
+        color: Theme.of(context).dividerColor.withValues(alpha: .2),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('Our Team', GdgColors.red),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.85,
-            ),
-            itemCount: data.team.length,
-            itemBuilder: (context, i) => _teamMemberCard(data.team[i], i),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _teamMemberCard(ClubTeamMember member, int index) {
-    final color = GdgColors.googleColors[index % 4];
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: GdgColors.surface,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: GdgColors.cardBorder),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: color.withValues(alpha: 0.15),
-            child: Text(
-              member.name.isNotEmpty ? member.name[0] : '?',
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
+          Text(
+            event.category.toUpperCase(),
+            style: TextStyle(
+              letterSpacing: 1.4,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            member.name,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: GdgColors.textPrimary,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            event.title,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 2),
-          Text(
-            member.role,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: color,
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
+          if (event.description.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                event.description,
+                style: const TextStyle(height: 1.5),
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          const SizedBox(height: 10),
+          for (final line in [
+            (Icons.calendar_today_outlined, event.date),
+            (Icons.schedule, event.time),
+            (Icons.place_outlined, event.venue),
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Icon(line.$1, size: 17),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(line.$2)),
+                ],
+              ),
+            ),
+          if (validLink(event.registrationUrl))
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: FilledButton.icon(
+                onPressed: () => open(context, event.registrationUrl),
+                icon: const Icon(Icons.north_east, size: 17),
+                label: const Text('Register Now'),
+              ),
+            ),
         ],
       ),
-    );
+    ),
+  );
+
+  bool validLink(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // 6. PAST HIGHLIGHTS
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildPastHighlights() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _sectionTitle('Past Highlights', GdgColors.yellow),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 80,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: data.pastHighlights.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
-              itemBuilder: (context, i) {
-                final color = GdgColors.googleColors[i % 4];
-                return Container(
-                  width: 200,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: GdgColors.surface,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: color.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.emoji_events, color: color, size: 22),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          data.pastHighlights[i],
-                          style: const TextStyle(
-                            color: GdgColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // 7. SOCIAL LINKS
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildSocialLinks() {
-    final iconMap = <String, IconData>{
-      'github': Icons.code,
-      'linkedin': Icons.work_outline,
-      'instagram': Icons.camera_alt_outlined,
-      'twitter': Icons.alternate_email,
-      'website': Icons.language,
-      'youtube': Icons.play_circle_outline,
-      'discord': Icons.chat_bubble_outline,
-    };
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Connect With Us', GdgColors.green),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: data.socialLinks.entries.map((entry) {
-              final color = GdgColors.googleColors[entry.key.length % 4];
-              return InkWell(
-                onTap: () {
-                  // TODO: Launch URL (url_launcher package)
-                },
-                borderRadius: BorderRadius.circular(4),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: GdgColors.surface,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: color.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        iconMap[entry.key.toLowerCase()] ?? Icons.link,
-                        size: 18,
-                        color: color,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        entry.key[0].toUpperCase() + entry.key.substring(1),
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // HELPERS
-  // ═══════════════════════════════════════════════════════════════
-  Widget _sectionTitle(String title, Color accentColor) {
-    return Row(
-      children: [
-        Container(width: 4, height: 20, color: accentColor),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            color: GdgColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
+  Future<void> open(BuildContext context, String value) async {
+    try {
+      if (validLink(value) &&
+          await launchUrl(
+            Uri.parse(value),
+            mode: LaunchMode.externalApplication,
+          )) {
+        return;
+      }
+    } catch (_) {}
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this link.')),
+      );
+    }
   }
 }
 
-// ═════════════════════════════════════════════════════════════════
-// Pixel-art sparkle custom painter (small cross / plus shape)
-// ═════════════════════════════════════════════════════════════════
-class _PixelCrossPainter extends CustomPainter {
-  const _PixelCrossPainter({required this.color});
-
-  final Color color;
-
+class _ClubArtwork extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color.withValues(alpha: 0.35);
-    final unit = size.width / 3;
-
-    // Vertical bar
-    canvas.drawRect(Rect.fromLTWH(unit, 0, unit, size.height), paint);
-    // Horizontal bar
-    canvas.drawRect(Rect.fromLTWH(0, unit, size.width, unit), paint);
+    final narrow = size.width < 650;
+    final unit = (size.width * .36).clamp(160.0, 400.0);
+    canvas.translate(size.width - (narrow ? 0 : unit * .48), size.height * .5);
+    canvas.scale(unit / 320);
+    final pen = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 30;
+    for (var i = -9; i <= 9; i++) {
+      for (var j = -8; j <= 8; j++) {
+        canvas.drawCircle(
+          Offset(i * 22.0, j * 22.0),
+          1.4,
+          Paint()..color = Colors.white24,
+        );
+      }
+    }
+    canvas.drawCircle(
+      Offset.zero,
+      126,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = Colors.white24,
+    );
+    canvas.drawCircle(
+      const Offset(95, -82),
+      9,
+      Paint()..color = GdgColors.yellow,
+    );
+    canvas.drawCircle(
+      const Offset(-105, 70),
+      7,
+      Paint()..color = GdgColors.red,
+    );
+    for (final (i, x) in [-1.0, 1.0].indexed) {
+      for (final (j, y) in [-1.0, 1.0].indexed) {
+        pen.color = GdgColors.googleColors[i * 2 + j];
+        canvas.drawLine(Offset(x * 32, y * 45), Offset(x * 94, 0), pen);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_ClubArtwork oldDelegate) => false;
 }

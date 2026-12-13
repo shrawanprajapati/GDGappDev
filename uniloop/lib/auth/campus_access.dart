@@ -103,6 +103,7 @@ class _CampusAccessState extends State<CampusAccess> {
         name,
         user.email ?? '',
         details: {
+          'campusClient': client,
           'files': StudentFiles(client, user),
           for (final field in profileColumns.entries)
             field.key: row[field.value],

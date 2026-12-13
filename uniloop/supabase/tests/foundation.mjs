@@ -45,4 +45,23 @@ try {
   assert.equal(await count('college_memberships'),0);
   assert.equal((await db.query("update profiles set display_name='X' where id=$1 returning id",[first])).rows.length,0);
   console.log('Foundation permission checks passed');
+  await db.exec('reset role; create publication supabase_realtime');
+  await db.exec(readFileSync(new URL('../migrations/20261213172133_clubs.sql',import.meta.url),'utf8'));
+  await db.exec(`insert into club_admins values ('iiti-gdg','${first}');
+    insert into clubs(id,council_id,name,description) values ('other','iiti-technical','Other','Separate club');
+    set role anon`);
+  assert.equal(await count('clubs'),2);
+  await denied('select * from club_admins');
+  await denied("update clubs set name='Bad'");
+  await db.exec('set role authenticated');
+  assert.equal(await count('club_admins'),0);
+  await denied(`insert into club_admins values ('iiti-gdg','${other}')`);
+  assert.equal((await db.query("update clubs set name='Bad' returning id")).rows.length,0);
+  await db.exec(`set test.uid='${first}'`);
+  await denied("update clubs set council_id='other'");
+  assert.deepEqual((await db.query("update clubs set description='Updated', events='[{\"title\":\"Talk\"}]' returning id,revision")).rows,[{id:'iiti-gdg',revision:2}]);
+  assert.equal((await db.query("update clubs set name='Stale' where revision=1 returning id")).rows.length,0);
+  await db.exec(`set test.uid='${other}'`);
+  assert.deepEqual((await db.query("select description,events from clubs where id='iiti-gdg'")).rows,[{description:'Updated',events:[{title:'Talk'}]}]);
+  console.log('GDG admin and student checks passed');
 } finally { await db.close(); }

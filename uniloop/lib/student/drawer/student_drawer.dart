@@ -13,6 +13,8 @@ import '../workspace/my_projects_page.dart';
 
 // Clubs
 import '../council_clubs_page.dart';
+import '../../club/gdg_live.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 // Alumni & Misc
 import '../alumni/alumni_list_page.dart';
@@ -149,9 +151,9 @@ class StudentDrawer extends StatelessWidget {
 
                 // 3. College Clubs
                 _drawerHeader('Know your College clubs'),
-                _buildCouncilItem(
+                _technicalCouncil(
                   context,
-                  'Technical Club',
+                  student?['campusClient'],
                   Icons.computer,
                   Colors.blueAccent,
                   [
@@ -436,6 +438,41 @@ class StudentDrawer extends StatelessWidget {
     );
   }
 
+  Widget _technicalCouncil(
+    BuildContext context,
+    SupabaseClient? client,
+    IconData icon,
+    Color color,
+    List<Map<String, dynamic>> clubs,
+  ) {
+    if (client == null)
+      return _buildCouncilItem(context, 'Technical Club', icon, color, clubs);
+    return StreamBuilder(
+      stream: client
+          .from('councils')
+          .stream(primaryKey: ['id'])
+          .eq('id', technicalId),
+      builder: (context, snapshot) {
+        final rows = snapshot.data;
+        if (rows == null || rows.isEmpty) {
+          return ListTile(
+            leading: Icon(icon),
+            title: Text(
+              snapshot.hasError ? 'Council unavailable' : 'Technical Council',
+            ),
+          );
+        }
+        return _buildCouncilItem(
+          context,
+          rows.first['name'],
+          icon,
+          color,
+          clubs,
+        );
+      },
+    );
+  }
+
   Widget _buildCouncilItem(
     BuildContext context,
     String name,
@@ -456,6 +493,7 @@ class StudentDrawer extends StatelessWidget {
           context,
           MaterialPageRoute(
             builder: (context) => CouncilClubsPage(
+              client: MockStore.instance.currentUser?['campusClient'],
               councilName: name,
               clubs: clubs,
               themeColor: color,

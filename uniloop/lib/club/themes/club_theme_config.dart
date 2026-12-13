@@ -38,6 +38,7 @@ class ClubEvent {
     this.registrations = 0,
     this.isUpcoming = true,
     this.description = '',
+    this.registrationUrl = '',
   });
 
   final String title;
@@ -47,6 +48,7 @@ class ClubEvent {
   final String category;
   final int registrations;
   final bool isUpcoming;
+  final String registrationUrl;
   final String description;
 }
 

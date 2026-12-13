@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
-import '../../core/session_service.dart';
 
 class NotificationPage extends StatefulWidget {
   NotificationPage({super.key});
@@ -70,7 +69,7 @@ class _NotificationPageState extends State<NotificationPage> {
           TextButton(
             onPressed: () {
               MockStore.instance.markAllRead(
-                SessionService.instance.userId ?? 'student-1',
+                MockStore.instance.currentUserId ?? 'student-1',
               );
               setState(() {});
             },

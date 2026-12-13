@@ -1,109 +1,104 @@
 import 'package:flutter/material.dart';
-import '../core/app_colors.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_routes.dart';
+import 'campus_access.dart';
 
-class LoginPage extends StatelessWidget {
-  const LoginPage({super.key, this.connected = false});
-  final bool connected;
+class AccessOptions extends StatefulWidget {
+  const AccessOptions({super.key, this.client});
+  final SupabaseClient? client;
+
+  @override
+  State<AccessOptions> createState() => _AccessOptionsState();
+}
+
+class _AccessOptionsState extends State<AccessOptions> {
+  bool busy = false;
+
+  Future<void> signIn() async {
+    final client = widget.client;
+    if (client == null) {
+      Navigator.pushNamed(context, AppRoutes.studentDashboard);
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      await startGoogleLogin(client);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Google sign-in could not open. Please try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 28.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 60),
-
-              // Heading
-              Text(
-                'Get Started with',
-                style: TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -1.0,
+    final demo = widget.client == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'University member',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          demo ? 'Offline preview' : 'Use your university Google account.',
+          style: const TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+        const SizedBox(height: 14),
+        ElevatedButton.icon(
+          onPressed: busy ? null : signIn,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black87,
+            minimumSize: const Size(0, 56),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          icon: Icon(
+            demo ? Icons.school_outlined : Icons.g_mobiledata,
+            size: 28,
+          ),
+          label: Text(
+            demo ? 'Preview dashboard' : 'Continue with Google',
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final option in [
+          (Icons.explore_outlined, 'Continue as guest', AppRoutes.explore),
+          (Icons.business_outlined, 'Business owner', AppRoutes.industryLogin),
+        ])
+          TextButton(
+            onPressed: () => Navigator.pushNamed(context, option.$3),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: Row(
+              children: [
+                Icon(option.$1, size: 22),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(option.$2, style: const TextStyle(fontSize: 16)),
                 ),
-              ),
-
-              SizedBox(height: 60),
-
-              // University member option
-              _buildRoleOption(
-                context: context,
-                title: connected ? 'Sign in to UniLoop' : 'University member',
-                icon: Icons.school_outlined,
-                onTap: () {
-                  // Aage naya login page khulega
-                  Navigator.pushNamed(context, AppRoutes.universityLogin);
-                },
-              ),
-
-              SizedBox(height: 24),
-
-              // Industry/company option
-              _buildRoleOption(
-                context: context,
-                title: connected ? 'Explore colleges' : 'Industry/company',
-                icon: connected
-                    ? Icons.explore_outlined
-                    : Icons.business_outlined,
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    connected ? '/explore' : AppRoutes.industryLogin,
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRoleOption({
-    required BuildContext context,
-    required String title,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.textPrimary.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 28, color: AppColors.accent),
-            SizedBox(width: 16),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
             ),
-            Spacer(),
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }

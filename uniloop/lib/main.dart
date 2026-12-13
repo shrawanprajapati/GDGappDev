@@ -4,12 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/campus_access.dart';
 import 'core/app_theme.dart';
 import 'core/app_routes.dart';
-import 'onboarding/intro_page.dart';
+import 'onboarding/intro_page.dart'
+    if (dart.library.js_interop) 'onboarding/intro_web.dart';
 import 'onboarding/onboarding_page.dart';
-import 'auth/login_page.dart';
-import 'auth/university_login_page.dart';
 import 'auth/industry_login_page.dart';
-import 'auth/university_member_page.dart';
 import 'student/dashboard/student_dashboard.dart'; // Updated Import
 import 'industry/dashboard/industry_dashboard.dart';
 import 'admin/dashboard/admin_dashboard.dart';
@@ -74,29 +72,43 @@ class UniloopApp extends StatelessWidget {
           darkTheme: AppTheme.dark,
           themeMode: settings.mode,
           initialRoute: AppRoutes.intro,
-          routes: backend != null
-              ? {
-                  AppRoutes.intro: (_) => userId == null
-                      ? const IntroPage()
-                      : CampusAccess(client: backend),
-                  AppRoutes.onboarding: (_) => OnboardingPage(),
-                  AppRoutes.login: (_) => LoginPage(connected: true),
-                  AppRoutes.universityLogin: (_) =>
-                      UniversityLoginPage(client: backend),
-                  '/explore': (_) => CampusAccess(client: backend),
-                }
-              : {
-                  AppRoutes.intro: (_) => const IntroPage(),
-                  AppRoutes.onboarding: (_) => OnboardingPage(),
-                  AppRoutes.login: (_) => LoginPage(),
-                  AppRoutes.universityMember: (_) => UniversityMemberPage(),
-                  AppRoutes.universityLogin: (_) => UniversityLoginPage(),
-                  AppRoutes.industryLogin: (_) => IndustryLoginPage(),
-                  AppRoutes.studentDashboard: (_) => StudentDashboard(),
-                  AppRoutes.industryDashboard: (_) => IndustryDashboard(),
-                  AppRoutes.adminDashboard: (_) => AdminDashboard(),
-                  AppRoutes.alumniDashboard: (_) => AlumniDashboard(),
-                },
+          routes: {
+            AppRoutes.intro: (_) => backend != null && userId != null
+                ? CampusAccess(client: backend)
+                : const IntroPage(),
+            for (final path in [
+              AppRoutes.onboarding,
+              AppRoutes.login,
+              AppRoutes.universityLogin,
+            ])
+              path: (_) => OnboardingPage(client: backend),
+            AppRoutes.explore: (_) => backend == null
+                ? const Scaffold(
+                    appBar: null,
+                    body: SafeArea(
+                      child: Column(
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: BackButton(),
+                          ),
+                          ListTile(
+                            title: Text('IIT Indore'),
+                            subtitle: Text('Offline preview'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : CampusAccess(client: backend),
+            AppRoutes.industryLogin: (_) => IndustryLoginPage(),
+            AppRoutes.industryDashboard: (_) => IndustryDashboard(),
+            if (backend == null) ...{
+              AppRoutes.studentDashboard: (_) => StudentDashboard(),
+              AppRoutes.adminDashboard: (_) => AdminDashboard(),
+              AppRoutes.alumniDashboard: (_) => AlumniDashboard(),
+            },
+          },
         );
       },
     );

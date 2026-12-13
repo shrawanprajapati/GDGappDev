@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
-import '../../core/session_service.dart';
 
 class ProjectDetailsPage extends StatelessWidget {
   final Map<String, dynamic> projectData;
@@ -307,7 +306,7 @@ class ProjectDetailsPage extends StatelessWidget {
                       'id': DateTime.now().microsecondsSinceEpoch.toString(),
                       'projectTitle': projectData['title'],
                       'studentId':
-                          SessionService.instance.userId ?? 'student-1',
+                          MockStore.instance.currentUserId ?? 'student-1',
                       'status': 'Pending',
                       'coverNote':
                           'Interested in contributing to this project.',

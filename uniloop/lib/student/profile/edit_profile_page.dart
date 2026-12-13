@@ -61,19 +61,42 @@ class _EditProfilePageState extends State<EditProfilePage> {
     super.dispose();
   }
 
-  void _saveProfile() {
-    MockStore.instance.updateCurrentUser({
-      'name': _nameController.text,
-      'bio': _bioController.text,
-      'about': _aboutController.text,
-      'github': _githubController.text,
-      'linkedin': _linkedinController.text,
-      'skills': _skills,
-      'interests': _interests,
-      'clubs': _clubs,
-      'achievements': _achievements,
-      'projects': _projects,
-    });
+  bool saving = false;
+  Future<void> _saveProfile() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty || name.runes.length > 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a name of 1–100 characters.')),
+      );
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      await MockStore.instance.updateCurrentUser({
+        'name': name,
+        'bio': _bioController.text,
+        'about': _aboutController.text,
+        'github': _githubController.text,
+        'linkedin': _linkedinController.text,
+        'skills': _skills,
+        'interests': _interests,
+        'clubs': _clubs,
+        'achievements': _achievements,
+        'projects': _projects,
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Profile could not be saved. Check your connection and retry.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -101,9 +124,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         actions: [
           TextButton(
-            onPressed: _saveProfile,
+            onPressed: saving ? null : _saveProfile,
             child: Text(
-              'Save',
+              saving ? 'Saving…' : 'Save',
               style: TextStyle(
                 color: AppColors.accent,
                 fontSize: 16,
@@ -113,95 +136,106 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle('Basic Info'),
-            _buildTextField(_nameController, 'Full Name', Icons.person_outline),
-            SizedBox(height: 12),
-            _buildTextField(
-              _bioController,
-              'Bio (Course, Year, College)',
-              Icons.info_outline,
-            ),
-            SizedBox(height: 12),
-            _buildTextField(
-              _aboutController,
-              'About Me (Short bio)',
-              Icons.description,
-              maxLines: 3,
-            ),
+      body: AbsorbPointer(
+        absorbing: saving,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionTitle('Basic Info'),
+              _buildTextField(
+                _nameController,
+                'Full Name',
+                Icons.person_outline,
+              ),
+              SizedBox(height: 12),
+              _buildTextField(
+                _bioController,
+                'Bio (Course, Year, College)',
+                Icons.info_outline,
+              ),
+              SizedBox(height: 12),
+              _buildTextField(
+                _aboutController,
+                'About Me (Short bio)',
+                Icons.description,
+                maxLines: 3,
+              ),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Social Links'),
-            _buildTextField(
-              _githubController,
-              'GitHub URL (e.g., github.com/username)',
-              Icons.code,
-            ),
-            SizedBox(height: 12),
-            _buildTextField(
-              _linkedinController,
-              'LinkedIn URL (e.g., linkedin.com/in/username)',
-              Icons.work_outline,
-            ),
+              SizedBox(height: 24),
+              _buildSectionTitle('Social Links'),
+              _buildTextField(
+                _githubController,
+                'GitHub URL (e.g., github.com/username)',
+                Icons.code,
+              ),
+              SizedBox(height: 12),
+              _buildTextField(
+                _linkedinController,
+                'LinkedIn URL (e.g., linkedin.com/in/username)',
+                Icons.work_outline,
+              ),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Skills'),
-            _buildDynamicStringList(_skills, _addSkillCtrl, 'Add a new skill'),
+              SizedBox(height: 24),
+              _buildSectionTitle('Skills'),
+              _buildDynamicStringList(
+                _skills,
+                _addSkillCtrl,
+                'Add a new skill',
+              ),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Projects'),
-            ..._projects.map(
-              (p) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  p['title'] ?? '',
-                  style: TextStyle(color: AppColors.textPrimary),
-                ),
-                subtitle: Text(
-                  p['desc'] ?? '',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-                trailing: IconButton(
-                  icon: Icon(Icons.delete, color: Colors.redAccent),
-                  onPressed: () => setState(() => _projects.remove(p)),
+              SizedBox(height: 24),
+              _buildSectionTitle('Projects'),
+              ..._projects.map(
+                (p) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    p['title'] ?? '',
+                    style: TextStyle(color: AppColors.textPrimary),
+                  ),
+                  subtitle: Text(
+                    p['desc'] ?? '',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete, color: Colors.redAccent),
+                    onPressed: () => setState(() => _projects.remove(p)),
+                  ),
                 ),
               ),
-            ),
-            TextButton.icon(
-              onPressed: () => _showAddProjectDialog(),
-              icon: Icon(Icons.add, color: AppColors.accent),
-              label: Text(
-                'Add Project',
-                style: TextStyle(color: AppColors.accent),
+              TextButton.icon(
+                onPressed: () => _showAddProjectDialog(),
+                icon: Icon(Icons.add, color: AppColors.accent),
+                label: Text(
+                  'Add Project',
+                  style: TextStyle(color: AppColors.accent),
+                ),
               ),
-            ),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Clubs & Councils'),
-            _buildDynamicStringList(_clubs, _addClubCtrl, 'Add a club name'),
+              SizedBox(height: 24),
+              _buildSectionTitle('Clubs & Councils'),
+              _buildDynamicStringList(_clubs, _addClubCtrl, 'Add a club name'),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Achievements'),
-            _buildDynamicStringList(
-              _achievements,
-              _addAchievementCtrl,
-              'Add an achievement',
-            ),
+              SizedBox(height: 24),
+              _buildSectionTitle('Achievements'),
+              _buildDynamicStringList(
+                _achievements,
+                _addAchievementCtrl,
+                'Add an achievement',
+              ),
 
-            SizedBox(height: 24),
-            _buildSectionTitle('Interests'),
-            _buildDynamicStringList(
-              _interests,
-              _addInterestCtrl,
-              'Add an interest',
-            ),
+              SizedBox(height: 24),
+              _buildSectionTitle('Interests'),
+              _buildDynamicStringList(
+                _interests,
+                _addInterestCtrl,
+                'Add an interest',
+              ),
 
-            SizedBox(height: 50),
-          ],
+              SizedBox(height: 50),
+            ],
+          ),
         ),
       ),
     );
@@ -276,7 +310,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   onDeleted: () => setState(() => list.remove(item)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+                    side: BorderSide(
+                      color: AppColors.textPrimary.withValues(alpha: 0.12),
+                    ),
                   ),
                 ),
               )
@@ -354,5 +390,3 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 }
-
-

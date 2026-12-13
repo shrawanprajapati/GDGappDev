@@ -57,7 +57,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           key: _scaffoldKey,
           backgroundColor: AppColors.background,
           drawer: widget.campus == null
-              ? StudentDrawer()
+              ? StudentDrawer(signOut: widget.signOut)
               : Drawer(
                   child: SafeArea(
                     child: ListView(

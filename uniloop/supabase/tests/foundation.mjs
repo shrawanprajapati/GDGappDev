@@ -15,7 +15,7 @@ try {
     create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
     grant usage on schema auth to authenticated;
     insert into auth.users values ('${other}',null);`);
-  for (const file of ['20261213132622_foundation.sql','20261213132712_restrict_rls_helper.sql']) {
+  for (const file of ['20261213132622_foundation.sql','20261213132712_restrict_rls_helper.sql','20261213145506_profile_details.sql']) {
     await db.exec(readFileSync(new URL('../migrations/'+file, import.meta.url),'utf8'));
   }
   await db.exec(`insert into auth.users values ('${first}','{"role":"admin","full_name":"Ada"}');
@@ -26,6 +26,13 @@ try {
   await denied('select * from college_memberships');
   await db.exec(`set role authenticated; set test.uid = '${first}';`);
   assert.equal(await count('profiles'),1);
+  const saved = await db.query(`update profiles set bio='Student', skills=array['Dart'],
+    projects='[{"title":"App"}]', resume_reference='cv.pdf' returning bio,skills,projects,resume_reference`);
+  assert.deepEqual(saved.rows,[{bio:'Student',skills:['Dart'],projects:[{title:'App'}],resume_reference:'cv.pdf'}]);
+  await denied('update profiles set id = gen_random_uuid()');
+  assert.equal((await db.query("update profiles set bio='X' where id=$1 returning id",[other])).rows.length,0);
+  await db.exec("update profiles set skills='{}', projects='[]', bio=''");
+  assert.deepEqual((await db.query('select skills,projects,bio from profiles')).rows,[{skills:[],projects:[],bio:''}]);
   assert.equal((await db.query('select display_name from profiles')).rows[0].display_name,'Ada');
   assert.equal(await count('college_memberships'),0);
   const insert = 'insert into college_memberships(user_id,college_id)';

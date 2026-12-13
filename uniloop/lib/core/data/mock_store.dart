@@ -2,7 +2,41 @@ import 'package:flutter/foundation.dart';
 
 class MockStore extends ChangeNotifier {
   MockStore._();
-  static final MockStore instance = MockStore._();
+  static MockStore _instance = MockStore._();
+  static MockStore get instance => _instance;
+
+  // Isolate local workspace state and never use the demo student's profile
+  // for a connected account.
+  Future<void> Function(Map<String, dynamic>)? _persist;
+
+  static void beginStudentSession(
+    String id,
+    String name,
+    String email, {
+    Map<String, dynamic> details = const {},
+    Future<void> Function(Map<String, dynamic>)? persist,
+  }) {
+    if (_instance.currentUserId == id) return;
+    _instance = MockStore._()..currentUserId = id;
+    _instance._persist = persist;
+    _instance.users.insert(0, {
+      'id': id,
+      'name': name,
+      'email': email,
+      'role': 'Student',
+      'bio': 'IIT Indore',
+      'github': '',
+      'linkedin': '',
+      'skills': <String>[],
+      'clubs': <String>[],
+      'projects': <Map<String, dynamic>>[],
+      ...details,
+    });
+  }
+
+  static void endStudentSession(String id) {
+    if (_instance.currentUserId == id) _instance = MockStore._();
+  }
 
   // 👈 Logged in user ki ID (Abhi ke liye default student-1 rakhi hai)
   String? currentUserId = 'student-1';
@@ -148,8 +182,11 @@ class MockStore extends ChangeNotifier {
   final reports = <Map<String, dynamic>>[];
   final reminders = <Map<String, dynamic>>[];
 
-  void updateCurrentUser(Map<String, dynamic> updatedData) {
-    if (currentUserId == null) return;
+  Future<void> updateCurrentUser(Map<String, dynamic> updatedData) async {
+    if (currentUserId == null || this != instance)
+      throw StateError('Session changed');
+    await _persist?.call(updatedData);
+    if (this != instance) throw StateError('Session changed');
     final index = users.indexWhere((u) => u['id'] == currentUserId);
     if (index != -1) {
       users[index].addAll(updatedData);

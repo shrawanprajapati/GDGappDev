@@ -4,6 +4,7 @@ class AppRoutes {
   static const String intro = '/';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
+  static const String explore = '/explore';
   static const String universityMember = '/university-member';
   static const String universityLogin = '/university-login';
   static const String industryLogin = '/industry-login';

@@ -3,7 +3,8 @@ import '../core/app_theme.dart';
 import 'logout_dialog.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.signOut});
+  final VoidCallback? signOut;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -70,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ListTile(
                 title: const Text('Logout'),
                 leading: Icon(Icons.logout, color: scheme.secondary),
-                onTap: () => LogoutDialog.show(context),
+                onTap: () => LogoutDialog.show(context, signOut: widget.signOut),
               ),
               ListTile(
                 title: Text(

@@ -2,6 +2,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../student/dashboard/student_dashboard.dart';
+import '../core/data/mock_store.dart';
+import '../core/data/student_profile.dart';
+import '../core/data/student_files.dart';
+
+// UI classification only. Private records still require database policies.
+bool looksLikeIitiStudent(String email) => academicDetails(email) != null;
+
+bool hasStudentEmail(User user) {
+  final email = user.email?.toLowerCase();
+  if (email == null ||
+      user.emailConfirmedAt == null ||
+      !looksLikeIitiStudent(email)) {
+    return false;
+  }
+  return user.identities?.any(
+        (identity) =>
+            identity.provider == 'google' &&
+            identity.identityData?['email_verified'] == true &&
+            identity.identityData?['email']?.toString().toLowerCase() == email,
+      ) ??
+      false;
+}
 
 Future<void> startGoogleLogin(SupabaseClient client) async {
   final opened = await client.auth.signInWithOAuth(
@@ -53,11 +75,59 @@ class _CampusAccessState extends State<CampusAccess> {
     }
   }
 
-  late final profile = widget.client
-      .from('profiles')
-      .select('display_name')
-      .eq('id', widget.client.auth.currentUser!.id)
-      .single();
+  String? activeId;
+  late Future<({String name, bool student})> profile = loadAccount();
+
+  Future<({String name, bool student})> loadAccount() async {
+    final user = widget.client.auth.currentUser!;
+    final row = await widget.client
+        .from('profiles')
+        .select(
+          '${profileColumns.values.join(",")},college_memberships(role,status,colleges(slug))',
+        )
+        .eq('id', user.id)
+        .single();
+    final memberships = row['college_memberships'] as List;
+    final iiti = memberships.where(
+      (m) => m['colleges']?['slug'] == 'iiti' && m['role'] == 'student',
+    );
+    final student =
+        iiti.any((m) => m['status'] == 'verified') ||
+        (hasStudentEmail(user) && !iiti.any((m) => m['status'] == 'rejected'));
+    final name = row['display_name'] as String;
+    if (student && mounted && widget.client.auth.currentUser?.id == user.id) {
+      activeId = user.id;
+      final client = widget.client;
+      MockStore.beginStudentSession(
+        user.id,
+        name,
+        user.email ?? '',
+        details: {
+          'files': StudentFiles(client, user),
+          for (final field in profileColumns.entries)
+            field.key: row[field.value],
+          if (hasStudentEmail(user)) ...?academicDetails(user.email!),
+        },
+        persist: (edits) async {
+          if (client.auth.currentUser?.id != user.id)
+            throw StateError('Session changed');
+          await client
+              .from('profiles')
+              .update(profileChanges(edits))
+              .eq('id', user.id)
+              .select('id')
+              .single();
+        },
+      );
+    }
+    return (name: name, student: student);
+  }
+
+  @override
+  void dispose() {
+    if (activeId != null) MockStore.endStudentSession(activeId!);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,21 +139,55 @@ class _CampusAccessState extends State<CampusAccess> {
         if (user != null) {
           return FutureBuilder(
             future: profile,
-            builder: (context, result) => StudentDashboard(
-              displayName:
-                  result.data?['display_name'] as String? ??
-                  user.email ??
-                  'Member',
-              signOut: () =>
-                  perform(() => client.auth.signOut(scope: SignOutScope.local)),
-              campus: _Directory(
-                key: ValueKey('${user.id}:$revision'),
-                client: client,
-                user: user,
-                busy: busy,
-                perform: perform,
-              ),
-            ),
+            builder: (context, result) {
+              if (result.hasError) {
+                return Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Unable to load your campus profile.'),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => profile = loadAccount()),
+                          child: const Text('Retry'),
+                        ),
+                        TextButton(
+                          onPressed: () => perform(
+                            () =>
+                                client.auth.signOut(scope: SignOutScope.local),
+                          ),
+                          child: const Text('Sign out'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              if (!result.hasData)
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              return StudentDashboard(
+                displayName: result.data!.name,
+                signOut: () => perform(
+                  () => client.auth.signOut(scope: SignOutScope.local),
+                ),
+                campus: result.data!.student
+                    ? null
+                    : _Directory(
+                        key: ValueKey('${user.id}:$revision'),
+                        client: client,
+                        user: user,
+                        busy: busy,
+                        perform: (action) async {
+                          await perform(action);
+                          if (mounted && client.auth.currentUser != null)
+                            setState(() => profile = loadAccount());
+                        },
+                      ),
+              );
+            },
           );
         }
         return Scaffold(
@@ -144,16 +248,18 @@ class _DirectoryState extends State<_Directory> {
   load() async {
     final client = widget.client;
     final user = widget.user;
-    final colleges = await client
-        .from('colleges')
-        .select('id,name')
-        .order('name');
     final memberships = user == null
         ? <PostgrestMap>[]
         : await client
               .from('college_memberships')
               .select('college_id,role,status')
               .eq('user_id', user.id);
+    final query = client.from('colleges').select('id,name');
+    final ids = memberships.map((row) => row['college_id'] as String).toSet();
+    final colleges =
+        await (ids.isEmpty ? query : query.inFilter('id', ids.toList())).order(
+          'name',
+        );
     return (colleges: colleges, memberships: memberships);
   }
 
@@ -191,9 +297,7 @@ class _DirectoryState extends State<_Directory> {
                             Text("${member['role']} · ${member['status']}"),
                         if (user != null &&
                             !result.memberships.any(
-                              (m) =>
-                                  m['college_id'] == college['id'] &&
-                                  m['role'] == 'student',
+                              (m) => m['college_id'] == college['id'],
                             ))
                           OutlinedButton(
                             onPressed: widget.busy

@@ -51,7 +51,7 @@ class _IndustryLoginPageState extends State<IndustryLoginPage> {
               Icon(Icons.business_outlined, color: AppColors.accent, size: 42),
               SizedBox(height: 20),
               Text(
-                'Company Login',
+                'Company Login · Demo',
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 32,
@@ -60,7 +60,7 @@ class _IndustryLoginPageState extends State<IndustryLoginPage> {
               ),
               SizedBox(height: 8),
               Text(
-                'Connect with university talent and manage your projects.',
+                'Preview the business dashboard with sample credentials. Do not enter a real password.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
               ),
               SizedBox(height: 34),

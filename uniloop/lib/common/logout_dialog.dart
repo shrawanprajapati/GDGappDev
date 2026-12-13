@@ -3,7 +3,7 @@ import '../core/app_colors.dart';
 import '../core/app_routes.dart';
 
 class LogoutDialog {
-  static void show(BuildContext context) {
+  static void show(BuildContext context, {VoidCallback? signOut}) {
     showDialog(
       context: context,
       builder: (context) {
@@ -34,6 +34,10 @@ class LogoutDialog {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(context); // Close dialog
+                if (signOut != null) {
+                  signOut();
+                  return;
+                }
                 // Navigate to Onboarding (or Login) and clear stack
                 Navigator.pushNamedAndRemoveUntil(
                   context,

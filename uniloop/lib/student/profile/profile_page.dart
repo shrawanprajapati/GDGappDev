@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
 import 'edit_profile_page.dart';
+import 'profile_files.dart';
 
 class ProfilePage extends StatelessWidget {
   ProfilePage({super.key});
@@ -54,23 +55,9 @@ class ProfilePage extends StatelessWidget {
                 Center(
                   child: Column(
                     children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.primary,
-                            width: 3,
-                          ),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              'https://i.pravatar.cc/300?img=11',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
+                      ProfileAvatar(files: student['files'], size: 100),
+                      if (student['files'] != null)
+                        ProfileFiles(files: student['files']),
                       SizedBox(height: 16),
                       Text(
                         student['name'] ?? 'Student Name',
@@ -91,16 +78,33 @@ class ProfilePage extends StatelessWidget {
 
                       SizedBox(height: 16),
 
-                      // Social Links
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      if (student['rollNumber'] != null) ...[
+                        Text(
+                          student['branch'],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "Roll no. ${student['rollNumber']} · Batch ${student['batch']}",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 20,
+                        runSpacing: 8,
                         children: [
                           _buildSocialLink(
                             student['github'],
                             'GitHub',
                             Icons.code,
                           ),
-                          SizedBox(width: 20),
                           _buildSocialLink(
                             student['linkedin'],
                             'LinkedIn',
@@ -255,65 +259,14 @@ class ProfilePage extends StatelessWidget {
 
                 // 8. RESUME
                 _buildSectionHeader('Resume'),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.picture_as_pdf,
-                            color: AppColors.primary,
-                            size: 30,
-                          ),
-                        ),
-                        SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                student['resumeName'] ?? 'Resume.pdf',
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Uploaded • Just now',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.upload_file_outlined,
-                            color: AppColors.accent,
-                          ),
-                          onPressed: () => _showResumeDialog(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                if (student['files'] != null)
+                  ProfileFiles(
+                    files: student['files'],
+                    resume: true,
+                    reference: student['resumeName'],
+                  )
+                else
+                  const Text('Sign in to upload a PDF.'),
                 SizedBox(height: 40),
               ],
             ),
@@ -328,6 +281,7 @@ class ProfilePage extends StatelessWidget {
     return InkWell(
       onTap: () {},
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             isAdded ? icon : Icons.add_link,
@@ -335,67 +289,22 @@ class ProfilePage extends StatelessWidget {
             color: isAdded ? AppColors.accent : AppColors.textSecondary,
           ),
           SizedBox(width: 6),
-          Text(
-            isAdded ? url : 'Add $platform',
-            style: TextStyle(
-              color: isAdded ? AppColors.accent : AppColors.textSecondary,
-              fontSize: 14,
-              fontWeight: isAdded ? FontWeight.w600 : FontWeight.normal,
-              decoration: isAdded ? TextDecoration.underline : null,
-              decorationColor: AppColors.accent,
+          Flexible(
+            child: Text(
+              isAdded ? url : 'Add $platform',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isAdded ? AppColors.accent : AppColors.textSecondary,
+                fontSize: 14,
+                fontWeight: isAdded ? FontWeight.w600 : FontWeight.normal,
+                decoration: isAdded ? TextDecoration.underline : null,
+                decorationColor: AppColors.accent,
+              ),
             ),
           ),
         ],
       ),
     );
-  }
-
-  void _showResumeDialog(BuildContext context) {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'Add Resume',
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        content: TextField(
-          controller: controller,
-          style: TextStyle(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            hintText: 'Resume file name or link',
-            hintStyle: TextStyle(color: AppColors.textSecondary),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.trim().isEmpty) return;
-              MockStore.instance.updateCurrentUser({
-                'resumeName': controller.text.trim(),
-              });
-              Navigator.pop(dialogContext);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Resume added to your profile.')),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textPrimary,
-            ),
-            child: Text('Save Resume'),
-          ),
-        ],
-      ),
-    ).whenComplete(controller.dispose);
   }
 
   Widget _buildSectionHeader(String title) {
@@ -419,7 +328,9 @@ class ProfilePage extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,5 +421,3 @@ class _TagChip extends StatelessWidget {
     );
   }
 }
-
-

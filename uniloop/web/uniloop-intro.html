@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UniLoop Intro</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; --fs: min(15vw, 24vh, 144px); }
+  body { background: var(--bg); color: var(--text); font-family: "Poppins", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #stage { position: relative; width: 100%; height: 100%; }
+  #word {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; font-weight: 900; letter-spacing: .02em;
+    font-size: var(--fs); line-height: 1; white-space: nowrap;
+  }
+  .l { display: inline-block; opacity: 0; will-change: transform, opacity; }
+  #gap { display: inline-block; width: 1.5em; height: 1em; }
+  #car { position: absolute; left: 50%; top: 50%; width: 220px; height: 110px; margin: -55px 0 0 -110px; overflow: visible; will-change: transform; }
+  #car { opacity: 0; }
+  :root { --bg: #000; --text: #fff; --a: #7b5cff; --c: #2f9bff; --b: #1ff0c6; --glow: rgba(70,150,255,.8); color-scheme: dark; }
+  html, body { background: #000; }
+  #bloom {
+    position: absolute; left: 50%; top: 50%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; opacity: 0; pointer-events: none;
+    background: radial-gradient(circle, rgba(123,92,255,.55) 0, rgba(47,155,255,.22) 18%, rgba(31,240,198,.08) 34%, rgba(0,0,0,0) 54%);
+  }
+  #streak {
+    position: absolute; left: 0; top: 50%; width: 100%; height: 3px; opacity: 0; pointer-events: none; transform: translateY(-50%) scaleX(0);
+    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(123,92,255,.95) 28%, #fff 50%, rgba(31,240,198,.95) 72%, rgba(0,0,0,0));
+    box-shadow: 0 0 22px 4px rgba(70,150,255,.65);
+  }
+  #tag {
+    position: absolute; left: 50%; top: 50%; margin-top: calc(var(--fs) * .85); transform: translate(-50%, 0); opacity: 0;
+    font: 600 min(3.8vw, 5vh, 32px)/1.3 "Poppins", "Segoe UI", system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap;
+    background: linear-gradient(90deg, var(--a), var(--c), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  nav { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: flex; gap: 10px; }
+  button { cursor: pointer; color: #eee; background: #181818; border: 1px solid #333; border-radius: 30px; padding: 11px 18px; font: 600 14px system-ui; }
+  button:hover { background: #303030; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bloom"></div>
+  <div id="streak"></div>
+  <div id="word" aria-label="UniLoop">
+    <span class="l">U</span><span class="l">N</span><span class="l">I</span><span class="l">L</span><span id="gap"></span><span class="l">P</span>
+  </div>
+  <div id="tag">Your University, Your Loop</div>
+  <svg id="car" viewBox="-110 -55 220 110" aria-hidden="true">
+    <defs>
+      <linearGradient id="g" x1="-100" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="var(--a)"/><stop offset=".5" stop-color="var(--c)"/><stop offset="1" stop-color="var(--b)"/>
+      </linearGradient>
+    </defs>
+    <g id="wheels" opacity="0" stroke="url(#g)" stroke-linecap="round" fill="none">
+      <g transform="translate(-52,0)"><g class="wh">
+        <circle r="30" stroke-width="3" stroke-dasharray="5 11" opacity=".8"/>
+        <path d="M-26 0H26M-13 -22.5L13 22.5M-13 22.5L13 -22.5" stroke-width="3.5"/>
+        <circle r="4" fill="url(#g)" stroke="none"/>
+      </g></g>
+      <g transform="translate(52,0)"><g class="wh">
+        <circle r="30" stroke-width="3" stroke-dasharray="5 11" opacity=".8"/>
+        <path d="M-26 0H26M-13 -22.5L13 22.5M-13 22.5L13 -22.5" stroke-width="3.5"/>
+        <circle r="4" fill="url(#g)" stroke="none"/>
+      </g></g>
+    </g>
+    <path id="loop" pathLength="100" fill="none" stroke="url(#g)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"
+      d="M0,0 C15,-30 35,-45 55,-45 C80,-45 100,-25 100,0 C100,25 80,45 55,45 C35,45 15,30 0,0 C-15,-30 -35,-45 -55,-45 C-80,-45 -100,-25 -100,0 C-100,25 -80,45 -55,45 C-35,45 -15,30 0,0 Z"/>
+  </svg>
+  <nav><button id="volume" aria-pressed="false">Replay with sound</button><button id="skip">Skip</button></nav>
+</div>
+<script>
+(function () {
+  var car = document.getElementById('car'), loop = document.getElementById('loop'),
+      wheelsG = document.getElementById('wheels'), whs = document.querySelectorAll('.wh'),
+      letters = document.querySelectorAll('.l'), gap = document.getElementById('gap'),
+      stage = document.getElementById('stage'), tag = document.getElementById('tag'),
+      volume = document.getElementById('volume'), bloom = document.getElementById('bloom'),
+      streak = document.getElementById('streak');
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  var easeIO = function (p) { return p < .5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2; };
+  var easeIn = function (p) { return p*p*p; };
+  var easeOut = function (p) { return 1 - Math.pow(1 - p, 3); };
+  var easeOutBack = function (p) { var c = 1.9; return 1 + (c+1)*Math.pow(p-1,3) + c*Math.pow(p-1,2); };
+
+  var s0 = 1.15, sf = .5, dxF = 0, dyF = 0, exitX = 800;
+  var prevX = 0, roll = 0, start = 0, raf = 0;
+
+  function layout() {
+    var sr = stage.getBoundingClientRect(), gr = gap.getBoundingClientRect();
+    sf = (gr.width * 0.98) / 217;
+    dxF = (gr.left + gr.width / 2) - (sr.left + sr.width / 2);
+    dyF = (gr.top + gr.height / 2) - (sr.top + sr.height / 2);
+    exitX = sr.width / 2 + 300;
+    s0 = Math.min(2.1, Math.max(1.15, sr.width / 900), sr.width * .8 / 220, sr.height * .48 / 110);
+  }
+
+  function render(t) {
+    var x = 0, y = 0, s = s0, glow = 0, op = 1, dash = 90, off = 0, spin = 0, spokes = 0;
+
+    // 1) 90% loop spins, then snaps shut
+    off = -100 * easeIO(clamp(t / 1300));
+    if (t > 1300) { dash = 90 + 10 * easeOutBack(clamp((t - 1300) / 350)); }
+    if (t > 1300 && t < 1800) {
+      var p = clamp((t - 1300) / 500);
+      s = s0 * (1 + 0.14 * Math.sin(Math.PI * Math.pow(p, .7)));
+      glow = 26 * Math.sin(Math.PI * p);
+    }
+    // 2) wheels appear, spin up, car drives out
+    spokes = easeOut(clamp((t - 1700) / 300));
+    spin = 900 * easeIn(clamp((t - 1900) / 650)) * (t < 2550 ? 1 : 1);
+    if (t < 3800) {
+      x = exitX * easeIn(clamp((t - 2300) / 1100));
+    } else {
+      // 3) car returns and docks into the gap
+      var q = clamp((t - 3800) / 1500);
+      x = exitX + (dxF - exitX) * easeOut(q);
+      y = dyF * easeOut(q);
+      s = s0 + (sf - s0) * easeIO(q);
+      if (t > 5300) {
+        var r = clamp((t - 5300) / 500);
+        s *= 1 - 0.07 * Math.sin(Math.PI * r);
+        glow = 0;
+      }
+      spokes = 1 - easeIO(clamp((t - 4900) / 500));
+    }
+    var spinNow = t > 2550 ? 900 : spin;
+    roll += (x - prevX) / (45 * s) * 57.2958; prevX = x;
+
+    // bloom + light streak
+    var b = 0;
+    if (t >= 1300) b += 0.7 * (1 - easeOut(clamp((t - 1300) / 800)));
+    if (t >= 5000) b += 0.35 * (1 - easeOut(clamp((t - 5000) / 400)));
+    if (t >= 5300) b += 1.0 * (1 - easeOut(clamp((t - 5300) / 1400)));
+    b = Math.min(1, b);
+    bloom.style.opacity = b;
+    bloom.style.transform = 'scale(' + (0.55 + b * 0.6) + ')';
+    var sp = clamp((t - 5300) / 700);
+    streak.style.opacity = t < 5300 ? 0 : (1 - sp) * 0.95;
+    streak.style.transform = 'translateY(-50%) scaleX(' + (0.05 + easeOut(sp)) + ')';
+
+    // 5) tagline fades in under the finished word
+    var tp = easeOut(clamp((t - 5900) / 700));
+    tag.style.opacity = tp;
+    tag.style.transform = 'translate(-50%,' + ((1 - tp) * 14) + 'px)';
+
+    // 4) letters appear while the car is away
+    for (var i = 0; i < letters.length; i++) {
+      var lp = easeOut(clamp((t - 3200 - i * 140) / 450));
+      letters[i].style.opacity = lp;
+      letters[i].style.transform = 'translateY(' + ((1 - lp) * 28) + 'px)';
+    }
+
+    loop.setAttribute('stroke-dasharray', dash + ' ' + (100 - dash > 0 ? 100 - dash : 0.001));
+    loop.setAttribute('stroke-dashoffset', off);
+    wheelsG.setAttribute('opacity', spokes);
+    for (var k = 0; k < whs.length; k++) whs[k].setAttribute('transform', 'rotate(' + (spinNow + roll) + ')');
+    car.style.opacity = op;
+    car.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    car.style.filter = glow > 0.5 ? 'drop-shadow(0 0 ' + glow + 'px var(--glow))' : 'none';
+  }
+
+  // ---- synthesized sound (Web Audio, no files) ----
+  var actx = null;
+  function sound(t0) {
+    var c = actx, master = c.createGain(), out = c.createGain(), rv = c.createConvolver(), rs = c.createGain();
+    master.gain.value = .7; master.connect(c.destination);
+    var rl = Math.floor(c.sampleRate * 2.6), ib = c.createBuffer(2, rl, c.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var dd = ib.getChannelData(ch); for (var j = 0; j < rl; j++) dd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / rl, 2.6); }
+    rv.buffer = ib; rs.gain.value = .38; out.connect(master); out.connect(rs); rs.connect(rv); rv.connect(master);
+    function nb(d) { var b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), a = b.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; return b; }
+    function tone(type, f1, f2, t, atk, dec, peak) {
+      var o = c.createOscillator(), g = c.createGain(); t += t0; o.type = type;
+      o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + atk + dec);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + atk); g.gain.exponentialRampToValueAtTime(.0001, t + atk + dec);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + atk + dec + .05);
+    }
+    function noise(type, f1, f2, t, dur, peakAt, peak, q) {
+      var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); t += t0;
+      s.buffer = nb(dur + .1); f.type = type; f.Q.value = q || 1;
+      f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + peakAt); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + dur + .1);
+    }
+    function engine(t, dur, f1, f2, peak) {
+      t += t0;
+      var o1 = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(),
+          lfo = c.createOscillator(), lg = c.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square';
+      o1.frequency.setValueAtTime(f1, t); o1.frequency.linearRampToValueAtTime(f2, t + dur);
+      o2.frequency.setValueAtTime(f1 * .5, t); o2.frequency.linearRampToValueAtTime(f2 * .5, t + dur);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(f2 > f1 ? 1800 : 300, t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .25);
+      g.gain.setValueAtTime(peak, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      lfo.frequency.value = 32; lg.gain.value = peak * .35; lfo.connect(lg); lg.connect(g.gain);
+      o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(out);
+      [o1, o2, lfo].forEach(function (o) { o.start(t); o.stop(t + dur + .1); });
+    }
+    // tension riser, then a crisp mechanical click when the loop closes
+    noise('bandpass', 500, 7000, .35, .95, .9, .09, 4);
+    tone('sine', 55, 80, 0, .6, .7, .08);
+    noise('bandpass', 4200, 4200, 1.3, .03, .002, .9, 6);
+    tone('square', 3200, 900, 1.3, .0005, .018, .3);
+    tone('sine', 520, 140, 1.3, .0005, .05, .55);
+    noise('bandpass', 3000, 3000, 1.345, .025, .002, .45, 5);
+    tone('square', 2400, 700, 1.345, .0005, .014, .18);
+    // wheels spin up, car drives out
+    noise('bandpass', 400, 2600, 1.9, .8, .4, .1, 3);
+    engine(1.9, 1.7, 70, 250, .2);
+    noise('bandpass', 300, 1800, 2.7, .9, .5, .3, 1.5);
+    // letters pop in
+    for (var i = 0; i < 5; i++) { var f = 520 * Math.pow(1.122, i * 2); tone('sine', f, f, 3.2 + i * .14, .005, .2, .13); tone('triangle', f * 2, f * 2, 3.2 + i * .14, .005, .1, .04); }
+    // car comes back and slows down
+    engine(3.8, 1.5, 230, 70, .18);
+    noise('bandpass', 1800, 300, 3.9, 1.2, .4, .28, 1.5);
+    // cinematic "ta-dum" as the logo locks in
+    function boom(t, vol, len) {
+      tone('sine', 95, 38, t, .004, len, vol);
+      tone('sine', 190, 76, t, .002, len * .35, vol * .4);
+      noise('lowpass', 1200, 90, t, len * .8, .005, vol * .8, 1);
+    }
+    boom(5.0, .6, .9);
+    boom(5.3, 1, 2.2);
+    tone('sawtooth', 55, 40, 5.3, .01, 1.6, .2);
+    [220, 277.2, 329.6, 440, 659.3].forEach(function (f, k) {
+      tone('sawtooth', f, f * 1.005, 5.3, .08, 2.2, .03);
+      tone('sine', f * 2, f * 2, 5.32 + k * .05, .01, 1.8, .05);
+    });
+    [880, 1318.5, 1760].forEach(function (f, k) { tone('sine', f, f, 5.34 + k * .07, .006, 1.6, .12); });
+    noise('highpass', 5000, 12000, 5.3, 1.8, .15, .09, 1);
+    // tagline sparkle
+    [1318.5, 1568, 1976, 2637].forEach(function (f, k) { tone('sine', f, f, 5.95 + k * .08, .004, .5, .06); });
+  }
+
+  function finish() {
+    cancelAnimationFrame(raf);
+    if (actx) actx.close();
+    parent.postMessage('uniloop:intro-complete', location.origin);
+  }
+  function tick(now) {
+    if (!start) start = now;
+    var t = now - start;
+    render(t);
+    if (t < 8000) raf = requestAnimationFrame(tick);
+    else finish();
+  }
+  volume.onclick = async function () {
+    if (!actx) {
+      actx = new AudioContext();
+      await actx.resume();
+      sound(actx.currentTime + .03);
+      start = 0; prevX = 0; roll = 0;
+    } else {
+      await actx.close();
+      actx = null;
+    }
+    volume.textContent = actx ? 'Mute' : 'Replay with sound';
+    volume.setAttribute('aria-pressed', String(!!actx));
+  };
+  document.getElementById('skip').onclick = finish;
+  window.addEventListener('resize', layout);
+  layout();
+  raf = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

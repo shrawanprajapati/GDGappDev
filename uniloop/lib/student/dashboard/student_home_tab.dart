@@ -28,90 +28,92 @@ class StudentHomeTab extends StatelessWidget {
       listenable: AppTheme.settings,
       builder: (context, _) {
         AppTheme.syncCurrentColors();
-        final studentName =
-            (displayName ??
-                    MockStore.instance.currentUser?['name'] ??
-                    'Student')
-                .toString()
-                .split(' ')
-                .first;
         return ListenableBuilder(
           listenable: MockStore.instance,
-          builder: (context, _) => SingleChildScrollView(
-            padding: EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 3. Dynamic Greeting & Name
-                Text(
-                  '${_getGreeting()}, $studentName 👋',
-                  style: TextStyle(
-                    fontSize: 26, // Font size thoda adjust kiya
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'What are you looking to build today?',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                SizedBox(height: 30),
-
-                if (campus != null) ...[
-                  Center(child: campus!),
-                  const Divider(),
-                  const Text('Campus preview · Sample data'),
-                  const SizedBox(height: 16),
-                  IgnorePointer(child: _buildInductionCard(context)),
-                  const SizedBox(height: 20),
-                  _buildSectionTitle('Events'),
-                  IgnorePointer(
-                    child: _buildHorizontalTiles(context, isEvent: true),
-                  ),
-                ] else ...[
-                  // 1. Ongoing Inductions
-                  _buildSectionTitle('Ongoing inductions'),
-                  SizedBox(height: 12),
-                  _buildInductionCard(context),
-
-                  SizedBox(height: 30),
-
-                  // 2. Trending on Campus
-                  _buildSectionTitle('Trending On Campus'),
-                  SizedBox(height: 12),
-                  _buildHorizontalTiles(context, isEvent: false),
-
-                  SizedBox(height: 30),
-
-                  // 3. Events
-                  _buildSectionTitle('Events'),
-                  SizedBox(height: 12),
-                  _buildHorizontalTiles(context, isEvent: true),
-
-                  SizedBox(height: 30),
-
-                  // 4. Recommendation
-                  _buildSectionTitle('Recommendation for you'),
-                  SizedBox(height: 8),
+          builder: (context, _) {
+            final studentName =
+                (displayName ??
+                        MockStore.instance.currentUser?['name'] ??
+                        'Student')
+                    .toString()
+                    .split(' ')
+                    .first;
+            return SingleChildScrollView(
+              padding: EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 3. Dynamic Greeting & Name
                   Text(
-                    'Based on the skills you got, here are project recommendations.',
+                    '${_getGreeting()}, $studentName 👋',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
+                      fontSize: 26, // Font size thoda adjust kiya
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                  SizedBox(height: 12),
-                  _buildRecommendationCard(context),
-                ],
+                  SizedBox(height: 4),
+                  Text(
+                    'What are you looking to build today?',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  SizedBox(height: 30),
 
-                SizedBox(height: 40),
-              ],
-            ),
-          ),
+                  if (campus != null) ...[
+                    Center(child: campus!),
+                    const Divider(),
+                    const Text('Campus preview · Sample data'),
+                    const SizedBox(height: 16),
+                    IgnorePointer(child: _buildInductionCard(context)),
+                    const SizedBox(height: 20),
+                    _buildSectionTitle('Events'),
+                    IgnorePointer(
+                      child: _buildHorizontalTiles(context, isEvent: true),
+                    ),
+                  ] else ...[
+                    // 1. Ongoing Inductions
+                    _buildSectionTitle('Ongoing inductions'),
+                    SizedBox(height: 12),
+                    _buildInductionCard(context),
+
+                    SizedBox(height: 30),
+
+                    // 2. Trending on Campus
+                    _buildSectionTitle('Trending On Campus'),
+                    SizedBox(height: 12),
+                    _buildHorizontalTiles(context, isEvent: false),
+
+                    SizedBox(height: 30),
+
+                    // 3. Events
+                    _buildSectionTitle('Events'),
+                    SizedBox(height: 12),
+                    _buildHorizontalTiles(context, isEvent: true),
+
+                    SizedBox(height: 30),
+
+                    // 4. Recommendation
+                    _buildSectionTitle('Recommendation for you'),
+                    SizedBox(height: 8),
+                    Text(
+                      'Based on the skills you got, here are project recommendations.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    _buildRecommendationCard(context),
+                  ],
+
+                  SizedBox(height: 40),
+                ],
+              ),
+            );
+          },
         );
       },
     );

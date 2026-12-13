@@ -11,10 +11,11 @@ flutter analyze
 flutter run
 ```
 
-The current MVP is frontend-only and uses local dummy data through
-`lib/core/data/mock_store.dart`.
+Normal launches use the UniLoop Supabase development project. For Google
+login on web, use localhost:7357. See [Phase 1 setup](docs/SUPABASE_SETUP.md).
+Use `flutter run --dart-define=DEMO_MODE=true` for the offline debug demo.
 
-## Demo credentials
+## Offline demo credentials
 
 Any non-empty email/password works. Seeded demo password: `demo123`.
 

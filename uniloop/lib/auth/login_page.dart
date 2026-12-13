@@ -3,7 +3,8 @@ import '../core/app_colors.dart';
 import '../core/app_routes.dart';
 
 class LoginPage extends StatelessWidget {
-  LoginPage({super.key});
+  const LoginPage({super.key, this.connected = false});
+  final bool connected;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,7 @@ class LoginPage extends StatelessWidget {
               // University member option
               _buildRoleOption(
                 context: context,
-                title: 'University member',
+                title: connected ? 'Sign in to UniLoop' : 'University member',
                 icon: Icons.school_outlined,
                 onTap: () {
                   // Aage naya login page khulega
@@ -46,10 +47,15 @@ class LoginPage extends StatelessWidget {
               // Industry/company option
               _buildRoleOption(
                 context: context,
-                title: 'Industry/company',
-                icon: Icons.business_outlined,
+                title: connected ? 'Explore colleges' : 'Industry/company',
+                icon: connected
+                    ? Icons.explore_outlined
+                    : Icons.business_outlined,
                 onTap: () {
-                  Navigator.pushNamed(context, AppRoutes.industryLogin);
+                  Navigator.pushNamed(
+                    context,
+                    connected ? '/explore' : AppRoutes.industryLogin,
+                  );
                 },
               ),
             ],
@@ -73,7 +79,9 @@ class LoginPage extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: AppColors.textPrimary.withValues(alpha: 0.08),
+          ),
         ),
         child: Row(
           children: [
@@ -99,5 +107,3 @@ class LoginPage extends StatelessWidget {
     );
   }
 }
-
-

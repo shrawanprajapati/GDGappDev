@@ -6,7 +6,9 @@ import '../projects/find_project_page.dart'; // 👈 Ye line change karo (studen
 import '../../core/data/mock_store.dart';
 
 class StudentHomeTab extends StatelessWidget {
-  StudentHomeTab({super.key});
+  const StudentHomeTab({super.key, this.displayName, this.campus});
+  final String? displayName;
+  final Widget? campus;
 
   // 👈 1. Time ke hisaab se Greeting nikalne ka function
   String _getGreeting() {
@@ -27,7 +29,9 @@ class StudentHomeTab extends StatelessWidget {
       builder: (context, _) {
         AppTheme.syncCurrentColors();
         final studentName =
-            (MockStore.instance.currentUser?['name'] ?? 'Student')
+            (displayName ??
+                    MockStore.instance.currentUser?['name'] ??
+                    'Student')
                 .toString()
                 .split(' ')
                 .first;
@@ -57,39 +61,52 @@ class StudentHomeTab extends StatelessWidget {
                 ),
                 SizedBox(height: 30),
 
-                // 1. Ongoing Inductions
-                _buildSectionTitle('Ongoing inductions'),
-                SizedBox(height: 12),
-                _buildInductionCard(context),
-
-                SizedBox(height: 30),
-
-                // 2. Trending on Campus
-                _buildSectionTitle('Trending On Campus'),
-                SizedBox(height: 12),
-                _buildHorizontalTiles(context, isEvent: false),
-
-                SizedBox(height: 30),
-
-                // 3. Events
-                _buildSectionTitle('Events'),
-                SizedBox(height: 12),
-                _buildHorizontalTiles(context, isEvent: true),
-
-                SizedBox(height: 30),
-
-                // 4. Recommendation
-                _buildSectionTitle('Recommendation for you'),
-                SizedBox(height: 8),
-                Text(
-                  'Based on the skills you got, here are project recommendations.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
+                if (campus != null) ...[
+                  Center(child: campus!),
+                  const Divider(),
+                  const Text('Campus preview · Sample data'),
+                  const SizedBox(height: 16),
+                  IgnorePointer(child: _buildInductionCard(context)),
+                  const SizedBox(height: 20),
+                  _buildSectionTitle('Events'),
+                  IgnorePointer(
+                    child: _buildHorizontalTiles(context, isEvent: true),
                   ),
-                ),
-                SizedBox(height: 12),
-                _buildRecommendationCard(context),
+                ] else ...[
+                  // 1. Ongoing Inductions
+                  _buildSectionTitle('Ongoing inductions'),
+                  SizedBox(height: 12),
+                  _buildInductionCard(context),
+
+                  SizedBox(height: 30),
+
+                  // 2. Trending on Campus
+                  _buildSectionTitle('Trending On Campus'),
+                  SizedBox(height: 12),
+                  _buildHorizontalTiles(context, isEvent: false),
+
+                  SizedBox(height: 30),
+
+                  // 3. Events
+                  _buildSectionTitle('Events'),
+                  SizedBox(height: 12),
+                  _buildHorizontalTiles(context, isEvent: true),
+
+                  SizedBox(height: 30),
+
+                  // 4. Recommendation
+                  _buildSectionTitle('Recommendation for you'),
+                  SizedBox(height: 8),
+                  Text(
+                    'Based on the skills you got, here are project recommendations.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                    ),
+                  ),
+                  SizedBox(height: 12),
+                  _buildRecommendationCard(context),
+                ],
 
                 SizedBox(height: 40),
               ],
@@ -182,7 +199,7 @@ class StudentHomeTab extends StatelessWidget {
 
   Widget _buildHorizontalTiles(BuildContext context, {bool isEvent = false}) {
     return SizedBox(
-      height: 140,
+      height: 168,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: 3,

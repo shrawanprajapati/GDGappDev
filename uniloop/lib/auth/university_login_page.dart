@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'campus_access.dart';
 import '../core/app_colors.dart';
 import '../core/app_routes.dart';
 import '../club/dashboard/club_dashboard.dart';
@@ -6,13 +8,33 @@ import '../professor/dashboard/professor_dashboard.dart';
 import 'signup_page.dart'; // 👈 Naya import add kiya
 
 class UniversityLoginPage extends StatefulWidget {
-  UniversityLoginPage({super.key});
+  const UniversityLoginPage({super.key, this.client});
+  final SupabaseClient? client;
 
   @override
   State<UniversityLoginPage> createState() => _UniversityLoginPageState();
 }
 
 class _UniversityLoginPageState extends State<UniversityLoginPage> {
+  bool _busy = false;
+
+  Future<void> _google() async {
+    setState(() => _busy = true);
+    try {
+      await startGoogleLogin(widget.client!);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open Google sign-in. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   String? _selectedRole;
   bool _obscureText = true;
 
@@ -99,171 +121,178 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
               ),
               SizedBox(height: 30),
 
-              _buildDropdown(),
-              SizedBox(height: 20),
+              if (widget.client == null) ...[
+                _buildDropdown(),
+                SizedBox(height: 20),
 
-              _buildTextField(
-                controller: _emailController,
-                hint: 'University Email',
-                icon: Icons.email_outlined,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              SizedBox(height: 20),
-
-              _buildTextField(
-                controller: _passwordController,
-                hint: 'Password',
-                icon: Icons.lock_outline,
-                obscureText: _obscureText,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscureText ? Icons.visibility_off : Icons.visibility,
-                    color: AppColors.textSecondary,
-                    size: 20,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureText = !_obscureText;
-                    });
-                  },
+                _buildTextField(
+                  controller: _emailController,
+                  hint: 'University Email',
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
                 ),
-              ),
+                SizedBox(height: 20),
 
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () {},
-                  child: Text(
-                    'Forgot Password?',
-                    style: TextStyle(color: AppColors.accent, fontSize: 14),
-                  ),
-                ),
-              ),
-              SizedBox(height: 24),
-
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    gradient: AppColors.brandGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.45),
-                        blurRadius: 24,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _handleLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
+                _buildTextField(
+                  controller: _passwordController,
+                  hint: 'Password',
+                  icon: Icons.lock_outline,
+                  obscureText: _obscureText,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureText ? Icons.visibility_off : Icons.visibility,
+                      color: AppColors.textSecondary,
+                      size: 20,
                     ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureText = !_obscureText;
+                      });
+                    },
+                  ),
+                ),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {},
                     child: Text(
-                      'Log In',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
+                      'Forgot Password?',
+                      style: TextStyle(color: AppColors.accent, fontSize: 14),
                     ),
                   ),
                 ),
-              ),
+                SizedBox(height: 24),
 
-              SizedBox(height: 24),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: Divider(
-                      color: AppColors.textSecondary.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'OR',
-                      style: TextStyle(
-                        color: AppColors.textSecondary.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Divider(
-                      color: AppColors.textSecondary.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ],
-              ),
-
-              SizedBox(height: 24),
-
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: OutlinedButton.icon(
-                  onPressed: () {},
-                  icon: Icon(
-                    Icons.g_mobiledata,
-                    size: 32,
-                    color: AppColors.textPrimary,
-                  ),
-                  label: Text(
-                    'Continue with Google',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: AppColors.textPrimary.withValues(alpha: 0.18),
-                    ),
-                    shape: RoundedRectangleBorder(
+                SizedBox(
+                  width: double.infinity,
+                  height: 58,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
+                      gradient: AppColors.brandGradient,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.45),
+                          blurRadius: 24,
+                          offset: Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _handleLogin,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        'Log In',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              SizedBox(height: 30),
+                SizedBox(height: 24),
 
-              // 👈 Yahan Signup ka link add kiya hai
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Row(
                   children: [
-                    Text(
-                      "New here? ",
-                      style: TextStyle(color: AppColors.textSecondary),
+                    Expanded(
+                      child: Divider(
+                        color: AppColors.textSecondary.withValues(alpha: 0.3),
+                      ),
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        // Navigate to Signup Page
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => SignupPage()),
-                        );
-                      },
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "Create an account",
+                        'OR',
                         style: TextStyle(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary.withValues(alpha: 0.7),
                         ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: AppColors.textSecondary.withValues(alpha: 0.3),
                       ),
                     ),
                   ],
                 ),
-              ),
+              ] else
+                const Text(
+                  'Use your Google account to join UniLoop or return to your campus.',
+                ),
+              SizedBox(height: 24),
+              if (widget.client != null)
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _google,
+                    icon: Icon(
+                      Icons.g_mobiledata,
+                      size: 32,
+                      color: AppColors.textPrimary,
+                    ),
+                    label: Text(
+                      'Continue with Google',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: AppColors.textPrimary.withValues(alpha: 0.18),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ),
+
+              SizedBox(height: 30),
+
+              // 👈 Yahan Signup ka link add kiya hai
+              if (widget.client == null)
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "New here? ",
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          // Navigate to Signup Page
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SignupPage(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          "Create an account",
+                          style: TextStyle(
+                            color: AppColors.accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               SizedBox(height: 40),
             ],
           ),
@@ -278,7 +307,9 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -318,7 +349,9 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: TextField(
         controller: controller,
@@ -337,5 +370,3 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
     );
   }
 }
-
-

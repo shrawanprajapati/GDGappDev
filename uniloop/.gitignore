@@ -6,6 +6,10 @@ uniloop/.flutter-plugins-dependencies
 uniloop/android/.gradle/
 
 # Secrets and signing material
+config.local.json
+supabase/.temp/
+supabase/.branches/
+*.dump
 .env
 .env.*
 *.keystore

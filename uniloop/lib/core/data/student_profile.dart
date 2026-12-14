@@ -1,28 +1,28 @@
-const _branches = {
-  'ce': 'Civil Engineering',
-  'cse': 'Computer Science and Engineering',
-  'che': 'Chemical Engineering',
-  'mc': 'Mathematics and Computing',
-  'ee': 'Electrical Engineering',
-  'me': 'Mechanical Engineering',
-  'mems': 'Metallurgical Engineering and Materials Science',
-  'sse': 'Space Sciences and Engineering',
-  'ep': 'Engineering Physics',
-  'bdes': 'Design',
-};
-
-Map<String, String>? academicDetails(String email) {
-  final match = RegExp(
-    r'^([a-z]+)([0-9]{9})@iiti\.ac\.in$',
-  ).firstMatch(email.toLowerCase());
-  final branch = _branches[match?.group(1)];
-  if (branch == null || match == null) return null;
-  final roll = match.group(2)!;
-  return {
-    'branch': branch,
-    'rollNumber': roll,
-    'batch': '20${roll.substring(0, 2)}',
-  };
+// The app currently ships one campus dashboard. Keep other colleges' data
+// out of IIT Indore screens until their dashboards are available.
+Map<String, dynamic>? campusDetails(List<dynamic> access, String slug) {
+  for (final row in access.cast<Map<String, dynamic>>()) {
+    if (row['slug'] != slug ||
+        !const {
+          'campus_email',
+          'manual',
+        }.contains(row['verification_method'])) {
+      continue;
+    }
+    return {
+      'collegeId': row['college_id'] as String,
+      'collegeName': row['college_name'] as String,
+      'verificationMethod': row['verification_method'],
+      if (row['roll_number'] != null &&
+          row['branch'] != null &&
+          row['batch'] != null) ...{
+        'branch': row['branch'],
+        'rollNumber': row['roll_number'],
+        'batch': row['batch'],
+      },
+    };
+  }
+  return null;
 }
 
 const profileColumns = {

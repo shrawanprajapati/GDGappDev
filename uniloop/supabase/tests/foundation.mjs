@@ -64,4 +64,61 @@ try {
   await db.exec(`set test.uid='${other}'`);
   assert.deepEqual((await db.query("select description,events from clubs where id='iiti-gdg'")).rows,[{description:'Updated',events:[{title:'Talk'}]}]);
   console.log('GDG admin and student checks passed');
+  await db.exec(`reset role;
+    alter table auth.users add column email text, add column email_confirmed_at timestamptz,
+      add column banned_until timestamptz, add column deleted_at timestamptz, add column is_anonymous boolean;
+    create table auth.identities(user_id uuid, provider text, identity_data jsonb);
+    create schema storage;
+    create table storage.buckets(id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects(bucket_id text,name text);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated;
+    grant select, insert, update, delete on storage.objects to authenticated;`);
+  for (const file of ['20261213145953_student_files.sql','20261213204025_student_verification.sql']) {
+    await db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  }
+  const access = async () => (await db.query('select slug,verification_method,branch,roll_number,batch from my_student_access()')).rows;
+  const admin = async sql => db.exec('reset role;'+sql+';set role authenticated');
+  const email = async value => admin(`update auth.users set email='${value}' where id='${first}';
+    update auth.identities set identity_data=jsonb_build_object('email','${value}','email_verified',true)`);
+  const upload = `insert into storage.objects values('student-resumes','${first}/resume.pdf')`;
+  await db.exec('set role anon');
+  await denied('select * from my_student_access()');
+  await db.exec(`set role authenticated;set test.uid='${first}'`);
+  await denied('select * from uniloop_private.student_email_rules');
+  await denied(upload);
+  assert.equal((await db.query("update profiles set bio='X' returning id")).rows.length,0);
+  await admin(`insert into auth.identities values ('${first}','google','{}')`);
+  await email('CE250004099@iiti.ac.in');
+  assert.deepEqual(await access(),[]);
+  await admin("update auth.users set email_confirmed_at=now()");
+  assert.deepEqual(await access(),[{slug:'iiti',verification_method:'campus_email',branch:'Civil Engineering',roll_number:'250004099',batch:'2025'}]);
+  await db.exec(upload);
+  await denied(`insert into storage.objects values('student-resumes','${other}/resume.pdf')`);
+  assert.equal((await db.query("update profiles set bio='Verified' returning id")).rows.length,1);
+  await admin("update auth.identities set identity_data=identity_data || '{\"email_verified\":false}'");
+  assert.deepEqual(await access(),[]);
+  await admin("update auth.identities set provider='email'");
+  assert.equal((await access()).length,1);
+  await admin("update auth.users set email='cse240001234@iiti.ac.in'");
+  assert.deepEqual(await access(),[]);
+  assert.equal((await db.query('select * from storage.objects')).rows.length,0);
+  for (const invalid of ['ce250004099@iiti.ac.in.test','ce250004099@gmail.com','xyz250004099@iiti.ac.in','ce25000409@iiti.ac.in','staff@iiti.ac.in','ce250004099+tag@iiti.ac.in']) {
+    await email(invalid);
+    assert.deepEqual(await access(),[]);
+  }
+  await admin("update college_memberships set status='verified'");
+  assert.equal((await access())[0].verification_method,'manual');
+  await email('cse240001234@iiti.ac.in');
+  await admin("update college_memberships set status='rejected'");
+  assert.deepEqual(await access(),[]);
+  await admin(`insert into uniloop_private.student_email_rules
+    select 'example.edu','cs',id,'Computing',8,3,4,true from colleges where slug='hidden'`);
+  await email('cs00202410@example.edu');
+  assert.deepEqual(await access(),[]);
+  await admin("update colleges set published=true where slug='hidden'");
+  assert.deepEqual(await access(),[{slug:'hidden',verification_method:'campus_email',branch:'Computing',roll_number:'00202410',batch:'2024'}]);
+  await admin("update uniloop_private.student_email_rules set enabled=false");
+  assert.deepEqual(await access(),[]);
+  console.log('Student verification, revocation and file policies passed');
 } finally { await db.close(); }

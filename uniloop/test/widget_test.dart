@@ -12,24 +12,6 @@ import 'package:uniloop/auth/campus_access.dart';
 class _LoginClient extends Fake implements SupabaseClient {}
 
 void main() {
-  test(
-    'IITI student format is restricted to known prefixes and exact domain',
-    () {
-      for (final prefix in ['ce', 'CSE', 'che', 'mc', 'ee']) {
-        expect(looksLikeIitiStudent('${prefix}250001234@iiti.ac.in'), isTrue);
-      }
-      for (final email in [
-        'ce250001234@gmail.com',
-        'ce250001234@iiti.ac.in.test',
-        'staff250001234@iiti.ac.in',
-        'ce123@iiti.ac.in',
-        'ce250001234+tag@iiti.ac.in',
-      ]) {
-        expect(looksLikeIitiStudent(email), isFalse);
-      }
-    },
-  );
-
   testWidgets('Student session restores tabs, drawer and personal profile', (
     tester,
   ) async {

@@ -5,7 +5,7 @@ import 'edit_profile_page.dart';
 import 'profile_files.dart';
 
 class ProfilePage extends StatelessWidget {
-  ProfilePage({super.key});
+  const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +78,16 @@ class ProfilePage extends StatelessWidget {
 
                       SizedBox(height: 16),
 
+                      if (student['verificationMethod'] != null) ...[
+                        Text(
+                          student['verificationMethod'] == 'campus_email'
+                              ? "${student['collegeName']} · Email verified"
+                              : "${student['collegeName']} · Access approved",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       if (student['rollNumber'] != null) ...[
                         Text(
                           student['branch'],
@@ -397,7 +407,7 @@ class ProfilePage extends StatelessWidget {
 class _TagChip extends StatelessWidget {
   final String label;
   final Color color;
-  _TagChip({required this.label, required this.color});
+  const _TagChip({required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) {

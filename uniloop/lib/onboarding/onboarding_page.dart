@@ -1,189 +1,186 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
-import '../core/app_colors.dart';
-import '../auth/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class OnboardingPage extends StatefulWidget {
+import '../auth/login_page.dart';
+
+class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key, this.client});
   final SupabaseClient? client;
 
   @override
-  State<OnboardingPage> createState() => _OnboardingPageState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFF5E6),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final wide = bounds.maxWidth >= 920;
+            final inset = wide ? 48.0 : 18.0;
+            final access = AccessOptions(client: client);
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: bounds.maxHeight,
+                    maxWidth: wide ? 1180 : 520,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(height: wide ? 36 : 16),
+                      const SizedBox(
+                        width: double.infinity,
+                        child: _Masthead(),
+                      ),
+                      SizedBox(height: wide ? 50 : 16),
+                      if (wide)
+                        Row(
+                          children: [
+                            const Expanded(child: _CampusOverview(wide: true)),
+                            SizedBox(
+                              width: (bounds.maxWidth * .05).clamp(44, 72),
+                            ),
+                            SizedBox(
+                              width: (bounds.maxWidth * .35).clamp(360, 430),
+                              child: access,
+                            ),
+                          ],
+                        )
+                      else ...[
+                        const _CampusOverview(wide: false),
+                        const SizedBox(height: 20),
+                        access,
+                      ],
+                      SizedBox(height: wide ? 48 : 20),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
-class _OnboardingPageState extends State<OnboardingPage>
-    with SingleTickerProviderStateMixin {
-  static const String _appName = 'UniLoop';
-  static const String _slogan = 'Your University,\nYour Loop';
-  static const String _subtitle = 'CONNECT · DISCOVER · BELONG';
-
-  late final VideoPlayerController _video;
-  late final AnimationController _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _video = VideoPlayerController.asset('assets/videos/onboarding_video.mp4');
-    _initializeVideo();
-
-    _anim = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: 1000),
-    )..forward();
-  }
-
-  Future<void> _initializeVideo() async {
-    try {
-      await _video.initialize();
-      await _video.setLooping(true);
-      await _video.setVolume(0);
-      await _video.play();
-      if (mounted) setState(() {});
-    } catch (_) {
-      // The onboarding remains usable when video playback is unavailable.
-    }
-  }
-
-  @override
-  void dispose() {
-    _video.dispose();
-    _anim.dispose();
-    super.dispose();
-  }
+class _Masthead extends StatelessWidget {
+  const _Masthead();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Video Background (Fixed Fit)
-          if (_video.value.isInitialized)
-            SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(
-                  width: _video.value.size.width,
-                  height: _video.value.size.height,
-                  child: VideoPlayer(_video),
+    return const Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 8,
+      spacing: 12,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.all_inclusive_rounded,
+              color: Color(0xFFBA4927),
+              size: 36,
+            ),
+            SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'UniLoop',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1,
+                  color: Color(0xFF183F34),
                 ),
               ),
             ),
-
-          // Gradient Scrim
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.75),
-                  Colors.black.withValues(alpha: 0.48),
-                  Colors.black.withValues(alpha: 0.92),
-                ],
-                stops: [0.0, 0.45, 1.0],
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.location_on_outlined,
+              size: 17,
+              color: Color(0xFF915033),
+            ),
+            SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                'IIT Indore',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF694836),
+                ),
               ),
             ),
-          ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
-          // Content
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, bounds) {
-                final wide = bounds.maxWidth >= 800;
-                final inset = wide
-                    ? (bounds.maxWidth * .09).clamp(40.0, 180.0)
-                    : 24.0;
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: SingleChildScrollView(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: bounds.maxHeight,
-                        maxWidth: 520 + inset * 2,
-                      ),
-                      child: IntrinsicHeight(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(inset, 24, inset, 24),
-                          child: FadeTransition(
-                            opacity: _anim,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Brand
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.accent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      _appName,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 1.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Spacer(flex: 3),
-                                // Slogan
-                                Text(
-                                  _slogan,
-                                  style: TextStyle(
-                                    fontSize: wide
-                                        ? 60
-                                        : (bounds.maxWidth * .105).clamp(
-                                            24.0,
-                                            44.0,
-                                          ),
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    height: 1.15,
-                                    letterSpacing: -0.5,
-                                    shadows: [
-                                      Shadow(
-                                        offset: Offset(0, 2),
-                                        blurRadius: 12,
-                                        color: Colors.black54,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(height: 14),
-                                Text(
-                                  _subtitle,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    color: Colors.white70,
-                                    letterSpacing: 3.0,
-                                  ),
-                                ),
-                                Spacer(flex: 2),
-                                const SizedBox(height: 32),
-                                AccessOptions(client: widget.client),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
+class _CampusOverview extends StatelessWidget {
+  const _CampusOverview({required this.wide});
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final artwork = AspectRatio(
+      aspectRatio: 2,
+      child: Image.asset(
+        'assets/campus.webp',
+        excludeFromSemantics: true,
+        fit: BoxFit.cover,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: wide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        if (!wide) ...[artwork, const SizedBox(height: 14)],
+        Text.rich(
+          TextSpan(
+            text: 'Campus life, ',
+            children: [
+              TextSpan(
+                text: wide ? '\nin one place.' : 'in one place.',
+                style: const TextStyle(color: Color(0xFFB34725)),
+              ),
+            ],
+          ),
+          style: TextStyle(
+            color: const Color(0xFF173C31),
+            fontWeight: FontWeight.w900,
+            fontSize: wide
+                ? (width * .054).clamp(48, 76)
+                : (width * .079).clamp(24, 40),
+            height: 1.04,
+            letterSpacing: wide ? -2.5 : -1,
+          ),
+          textAlign: wide ? TextAlign.left : TextAlign.center,
+        ),
+        SizedBox(height: wide ? 18 : 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 510),
+          child: Text(
+            'Discover student clubs, register for campus events and build a profile with your résumé.',
+            textAlign: wide ? TextAlign.left : TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF545A4E),
+              fontSize: wide ? 19 : 15,
+              height: 1.45,
             ),
           ),
-        ],
-      ),
+        ),
+        if (wide) ...[const SizedBox(height: 24), artwork],
+      ],
     );
   }
 }

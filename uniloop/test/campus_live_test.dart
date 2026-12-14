@@ -25,6 +25,12 @@ void main() {
           .single();
       expect(club['councils']['colleges']['slug'], 'iiti');
       expect(club['name'], isNotEmpty);
+      await expectLater(
+        client.rpc('my_student_access'),
+        throwsA(
+          isA<PostgrestException>().having((e) => e.code, 'code', '42501'),
+        ),
+      );
       for (final table in ['profiles', 'college_memberships', 'club_admins']) {
         await expectLater(
           client.from(table).select().limit(0),

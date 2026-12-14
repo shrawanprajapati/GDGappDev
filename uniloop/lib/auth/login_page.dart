@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/app_routes.dart';
 import 'campus_access.dart';
+import 'email_access.dart';
 
 class AccessOptions extends StatefulWidget {
   const AccessOptions({super.key, this.client});
@@ -39,66 +40,170 @@ class _AccessOptionsState extends State<AccessOptions> {
   @override
   Widget build(BuildContext context) {
     final demo = widget.client == null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'University member',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
+    const ink = Color(0xFF173C31);
+    const muted = Color(0xFF58625C);
+    const line = Color(0xFFEAE3D8);
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return Container(
+      padding: EdgeInsets.all(compact ? 18 : 32),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10825125),
+            blurRadius: 38,
+            offset: Offset(0, 14),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          demo ? 'Offline preview' : 'Use your university Google account.',
-          style: const TextStyle(color: Colors.white70, fontSize: 15),
-        ),
-        const SizedBox(height: 14),
-        ElevatedButton.icon(
-          onPressed: busy ? null : signIn,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black87,
-            minimumSize: const Size(0, 56),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!compact) ...[
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: CircleAvatar(
+                backgroundColor: Color(0xFFE8F1E8),
+                radius: 26,
+                child: Icon(Icons.school_outlined, color: ink, size: 27),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+          Text(
+            'University member',
+            style: TextStyle(
+              color: ink,
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 21 : 26,
+              letterSpacing: -.6,
             ),
           ),
-          icon: Icon(
-            demo ? Icons.school_outlined : Icons.g_mobiledata,
-            size: 28,
+          const SizedBox(height: 5),
+          Text(
+            demo
+                ? 'Offline preview'
+                : 'Use your university email to access your campus.',
+            style: const TextStyle(color: muted, fontSize: 15, height: 1.4),
           ),
-          label: Text(
-            demo ? 'Preview dashboard' : 'Continue with Google',
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (final option in [
-          (Icons.explore_outlined, 'Continue as guest', AppRoutes.explore),
-          (Icons.business_outlined, 'Business owner', AppRoutes.industryLogin),
-        ])
-          TextButton(
-            onPressed: () => Navigator.pushNamed(context, option.$3),
-            style: TextButton.styleFrom(
+          SizedBox(height: compact ? 16 : 22),
+          ElevatedButton.icon(
+            onPressed: busy ? null : signIn,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ink,
               foregroundColor: Colors.white,
-              minimumSize: const Size(0, 52),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 54),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              elevation: 0,
+              disabledBackgroundColor: ink,
+              disabledForegroundColor: Colors.white70,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
-            child: Row(
-              children: [
-                Icon(option.$1, size: 22),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(option.$2, style: const TextStyle(fontSize: 16)),
-                ),
-                const Icon(Icons.chevron_right, size: 20),
-              ],
+            icon: busy
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : demo
+                ? const Icon(Icons.school_outlined, size: 22)
+                : const ExcludeSemantics(
+                    child: Text(
+                      'G',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+            label: Text(
+              demo ? 'Preview dashboard' : 'Continue with Google',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
             ),
           ),
-      ],
+          if (!demo) ...[
+            const SizedBox(height: 10),
+            EmailAccessButton(client: widget.client!, enabled: !busy),
+          ],
+          SizedBox(height: compact ? 12 : 18),
+          const Row(
+            children: [
+              Expanded(child: Divider(color: line)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('or', style: TextStyle(color: muted)),
+              ),
+              Expanded(child: Divider(color: line)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final option in [
+            (
+              Icons.explore_outlined,
+              'Continue as guest',
+              'Browse the college directory',
+              AppRoutes.explore,
+            ),
+            (
+              Icons.storefront_outlined,
+              'Business owner',
+              'Open the business portal',
+              AppRoutes.industryLogin,
+            ),
+          ])
+            TextButton(
+              onPressed: () => Navigator.pushNamed(context, option.$4),
+              style: TextButton.styleFrom(
+                foregroundColor: ink,
+                minimumSize: const Size(0, 54),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 2,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(option.$1, size: 23, color: const Color(0xFFA44728)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          option.$2,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          option.$3,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.normal,
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 21),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -5,14 +5,29 @@ import 'package:uniloop/core/data/student_profile.dart';
 import 'package:uniloop/student/profile/profile_page.dart';
 
 void main() {
-  test('Academic details preserve roll digits and use entry year', () {
-    expect(academicDetails('CE250004099@iiti.ac.in'), {
-      'branch': 'Civil Engineering',
-      'rollNumber': '250004099',
-      'batch': '2025',
-    });
-    expect(academicDetails('cse240001001@iiti.ac.in')?['batch'], '2024');
-    expect(academicDetails('ce250004099@example.org'), isNull);
+  const access = {
+    'slug': 'iiti',
+    'college_id': 'college-id',
+    'college_name': 'IIT Indore',
+    'verification_method': 'campus_email',
+    'branch': 'Civil Engineering',
+    'roll_number': '250004099',
+    'batch': '2025',
+  };
+  test('Only an approved campus opens its own dashboard', () {
+    expect(campusDetails([], 'iiti'), isNull);
+    expect(campusDetails([access], 'elsewhere'), isNull);
+    expect(
+      campusDetails([
+        {...access, 'verification_method': 'pending'},
+      ], 'iiti'),
+      isNull,
+    );
+    final manual = campusDetails([
+      {...access, 'verification_method': 'manual', 'roll_number': null},
+    ], 'iiti');
+    expect(manual?['collegeName'], 'IIT Indore');
+    expect(manual?.containsKey('branch'), isFalse);
     expect(
       profileChanges({
         'branch': 'anything',
@@ -34,7 +49,7 @@ void main() {
         'Ada',
         'ce250004099@iiti.ac.in',
         details: {
-          ...academicDetails('ce250004099@iiti.ac.in')!,
+          ...campusDetails([access], 'iiti')!,
           'skills': ['Flutter'],
         },
         persist: (data) async {
@@ -45,6 +60,7 @@ void main() {
       addTearDown(() => MockStore.endStudentSession('abc'));
       await tester.pumpWidget(MaterialApp(home: ProfilePage()));
       expect(find.text('Civil Engineering'), findsOneWidget);
+      expect(find.text('IIT Indore · Email verified'), findsOneWidget);
       expect(find.textContaining('Batch 2025'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();

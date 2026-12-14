@@ -1,36 +1,15 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../student/dashboard/student_dashboard.dart';
 import '../core/data/mock_store.dart';
 import '../core/data/student_profile.dart';
 import '../core/data/student_files.dart';
-
-// UI classification only. Private records still require database policies.
-bool looksLikeIitiStudent(String email) => academicDetails(email) != null;
-
-bool hasStudentEmail(User user) {
-  final email = user.email?.toLowerCase();
-  if (email == null ||
-      user.emailConfirmedAt == null ||
-      !looksLikeIitiStudent(email)) {
-    return false;
-  }
-  return user.identities?.any(
-        (identity) =>
-            identity.provider == 'google' &&
-            identity.identityData?['email_verified'] == true &&
-            identity.identityData?['email']?.toString().toLowerCase() == email,
-      ) ??
-      false;
-}
+import 'email_access.dart';
 
 Future<void> startGoogleLogin(SupabaseClient client) async {
   final opened = await client.auth.signInWithOAuth(
     OAuthProvider.google,
-    redirectTo: kIsWeb
-        ? '${Uri.base.origin}/'
-        : 'in.uniloop.app://login-callback/',
+    redirectTo: authCallback,
   );
   if (!opened) throw StateError('Browser unavailable');
 }
@@ -80,22 +59,20 @@ class _CampusAccessState extends State<CampusAccess> {
 
   Future<({String name, bool student})> loadAccount() async {
     final user = widget.client.auth.currentUser!;
+    final access = await widget.client.rpc('my_student_access');
+    final details = campusDetails(access as List, 'iiti');
+    if (details == null) {
+      if (activeId != null) MockStore.endStudentSession(activeId!);
+      activeId = null;
+      return (name: '', student: false);
+    }
     final row = await widget.client
         .from('profiles')
-        .select(
-          '${profileColumns.values.join(",")},college_memberships(role,status,colleges(slug))',
-        )
+        .select(profileColumns.values.join(','))
         .eq('id', user.id)
         .single();
-    final memberships = row['college_memberships'] as List;
-    final iiti = memberships.where(
-      (m) => m['colleges']?['slug'] == 'iiti' && m['role'] == 'student',
-    );
-    final student =
-        iiti.any((m) => m['status'] == 'verified') ||
-        (hasStudentEmail(user) && !iiti.any((m) => m['status'] == 'rejected'));
     final name = row['display_name'] as String;
-    if (student && mounted && widget.client.auth.currentUser?.id == user.id) {
+    if (mounted && widget.client.auth.currentUser?.id == user.id) {
       activeId = user.id;
       final client = widget.client;
       MockStore.beginStudentSession(
@@ -107,11 +84,12 @@ class _CampusAccessState extends State<CampusAccess> {
           'files': StudentFiles(client, user),
           for (final field in profileColumns.entries)
             field.key: row[field.value],
-          if (hasStudentEmail(user)) ...?academicDetails(user.email!),
+          ...details,
         },
         persist: (edits) async {
-          if (client.auth.currentUser?.id != user.id)
+          if (client.auth.currentUser?.id != user.id) {
             throw StateError('Session changed');
+          }
           await client
               .from('profiles')
               .update(profileChanges(edits))
@@ -121,7 +99,7 @@ class _CampusAccessState extends State<CampusAccess> {
         },
       );
     }
-    return (name: name, student: student);
+    return (name: name, student: true);
   }
 
   @override
@@ -165,28 +143,55 @@ class _CampusAccessState extends State<CampusAccess> {
                   ),
                 );
               }
-              if (!result.hasData)
+              if (!result.hasData) {
                 return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
                 );
-              return StudentDashboard(
-                displayName: result.data!.name,
-                signOut: () => perform(
-                  () => client.auth.signOut(scope: SignOutScope.local),
+              }
+              if (result.data!.student) {
+                return StudentDashboard(
+                  displayName: result.data!.name,
+                  signOut: () => perform(
+                    () => client.auth.signOut(scope: SignOutScope.local),
+                  ),
+                );
+              }
+              return Scaffold(
+                appBar: AppBar(
+                  title: const Text('UniLoop'),
+                  actions: [
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => perform(
+                              () => client.auth.signOut(
+                                scope: SignOutScope.local,
+                              ),
+                            ),
+                      child: const Text('Sign out'),
+                    ),
+                  ],
                 ),
-                campus: result.data!.student
-                    ? null
-                    : _Directory(
+                body: SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: _Directory(
                         key: ValueKey('${user.id}:$revision'),
                         client: client,
                         user: user,
                         busy: busy,
                         perform: (action) async {
                           await perform(action);
-                          if (mounted && client.auth.currentUser != null)
+                          if (mounted &&
+                              client.auth.currentUser?.id == user.id) {
                             setState(() => profile = loadAccount());
+                          }
                         },
                       ),
+                    ),
+                  ),
+                ),
               );
             },
           );
@@ -215,6 +220,7 @@ class _CampusAccessState extends State<CampusAccess> {
                         : () => perform(() => startGoogleLogin(client)),
                     child: const Text('Continue with Google'),
                   ),
+                  EmailAccessButton(client: client, enabled: !busy),
                 ],
               ),
             ),
@@ -280,7 +286,14 @@ class _DirectoryState extends State<_Directory> {
               user == null ? 'Explore colleges' : 'Campus access',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            if (user != null) Text(user.email ?? 'Signed in'),
+            if (user != null) ...[
+              Text(user.email ?? 'Signed in'),
+              const SizedBox(height: 12),
+              const Text(
+                'Student access requires a confirmed campus email that matches a student ID or approval from your college.',
+                textAlign: TextAlign.center,
+              ),
+            ],
             if (result == null) const Text('Unable to load colleges.'),
             if (result != null)
               for (final college in result.colleges)

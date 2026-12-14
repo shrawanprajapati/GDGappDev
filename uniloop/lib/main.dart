@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/campus_access.dart';
+import 'auth/email_access.dart';
 import 'core/app_theme.dart';
 import 'core/app_routes.dart';
 import 'onboarding/intro_page.dart'
@@ -53,19 +54,26 @@ class UniloopApp extends StatelessWidget {
     final backend = client;
     if (backend == null) return buildApp(null);
     return StreamBuilder<AuthState>(
-      stream: backend.auth.onAuthStateChange,
-      builder: (context, snapshot) => buildApp(backend.auth.currentUser?.id),
+      stream: backend.auth.onAuthStateChange.where(
+        (state) => state.event != AuthChangeEvent.tokenRefreshed,
+      ),
+      builder: (context, snapshot) => buildApp(
+        backend.auth.currentUser?.id,
+        recovering:
+            snapshot.data?.event == AuthChangeEvent.passwordRecovery &&
+            snapshot.data?.fromBroadcast == false,
+      ),
     );
   }
 
-  Widget buildApp(String? userId) {
+  Widget buildApp(String? userId, {bool recovering = false}) {
     final backend = client;
     return ValueListenableBuilder<AppThemeSettings>(
       valueListenable: AppTheme.settings,
       builder: (context, settings, _) {
         AppTheme.syncCurrentColors();
         return MaterialApp(
-          key: ValueKey(userId),
+          key: ValueKey((userId, recovering)),
           title: 'Uniloop',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
@@ -74,7 +82,9 @@ class UniloopApp extends StatelessWidget {
           initialRoute: AppRoutes.intro,
           routes: {
             AppRoutes.intro: (_) => backend != null && userId != null
-                ? CampusAccess(client: backend)
+                ? recovering
+                      ? EmailAccessPage(client: backend, recovery: true)
+                      : CampusAccess(client: backend)
                 : const IntroPage(),
             for (final path in [
               AppRoutes.onboarding,

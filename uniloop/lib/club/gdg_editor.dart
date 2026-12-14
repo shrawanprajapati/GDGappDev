@@ -3,8 +3,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'gdg_live.dart' show gdgData;
 import 'themes/gdg/gdg_club_page.dart';
 
+enum GdgAddition { event, member }
+
 class GdgEditor extends StatefulWidget {
-  const GdgEditor({super.key, required this.client, required this.row});
+  const GdgEditor({
+    super.key,
+    required this.client,
+    required this.row,
+    this.add,
+  });
+  final GdgAddition? add;
   final SupabaseClient client;
   final PostgrestMap row;
   @override
@@ -28,6 +36,29 @@ class _GdgEditorState extends State<GdgEditor> {
   };
   bool saving = false;
   String? problem;
+  final additionAnchor = GlobalKey();
+  Map<String, String>? addedItem;
+
+  @override
+  void initState() {
+    super.initState();
+    final addition = widget.add;
+    if (addition != null) {
+      addItem(groups[addition == GdgAddition.event ? 'events' : 'team']!);
+    }
+  }
+
+  void addItem(List<Map<String, String>> items) {
+    final item = <String, String>{};
+    items.add(item);
+    addedItem = item;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = additionAnchor.currentContext;
+      if (mounted && target != null) {
+        Scrollable.ensureVisible(target, alignment: .15);
+      }
+    });
+  }
 
   PostgrestMap? draft() {
     if (!form.currentState!.validate()) {
@@ -174,6 +205,7 @@ class _GdgEditorState extends State<GdgEditor> {
               child: Column(
                 children: [
                   Row(
+                    key: identical(item, addedItem) ? additionAnchor : null,
                     children: [
                       if (key != 'events' || item == items.first)
                         Expanded(
@@ -221,7 +253,7 @@ class _GdgEditorState extends State<GdgEditor> {
             ),
           ),
         OutlinedButton.icon(
-          onPressed: () => setState(() => items.add({})),
+          onPressed: () => setState(() => addItem(items)),
           icon: const Icon(Icons.add),
           label: Text('Add $itemLabel'),
         ),

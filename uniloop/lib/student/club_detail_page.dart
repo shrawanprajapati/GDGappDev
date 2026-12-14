@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
-import '../club/themes/club_page_factory.dart';
-import '../club/themes/club_mock_data.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../club/gdg_live.dart';
 
 /// Student-facing page shown when they tap on a club.
 ///
@@ -9,24 +9,20 @@ import '../club/themes/club_mock_data.dart';
 /// Otherwise → shows the generic DefaultClubPage.
 class ClubDetailPage extends StatelessWidget {
   final Map<String, dynamic> clubData;
-  const ClubDetailPage({super.key, required this.clubData});
+  final SupabaseClient? client;
+  const ClubDetailPage({super.key, required this.clubData, this.client});
 
   @override
   Widget build(BuildContext context) {
     final String clubId = clubData['id'] ?? '';
     final String clubName = clubData['name'] ?? 'Club Name';
 
-    // ── Check for custom-themed page ──
-    if (ClubPageFactory.hasCustomTheme(clubId)) {
-      final data = ClubMockData.getByClubId(clubId);
-      return ClubPageFactory.buildPage(data);
+    if (clubId.toLowerCase() == 'gdg' || clubId == gdgId) {
+      return GdgLive(client: client);
     }
 
-    // ── Otherwise show the generic detail page ──
-    // (You can also route to DefaultClubPage via the factory here
-    //  if you want consistent data flow.)
     final String category = clubData['category'] ?? 'Category';
-    final String members = clubData['members'] ?? 'Members';
+    final members = clubData['members'];
     final IconData icon = clubData['icon'] ?? Icons.group;
     final Color color = clubData['color'] ?? ClubColors.primary;
 
@@ -68,7 +64,7 @@ class ClubDetailPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$category • $members',
+                        members == null ? category : '$category • $members',
                         style: const TextStyle(
                           color: ClubColors.textSecondary,
                           fontSize: 13,

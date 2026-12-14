@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 /// Data model describing a club for the public-facing page.
-/// Later this will come from a database; for now it holds mock data.
 class ClubPageData {
   const ClubPageData({
     required this.clubId,

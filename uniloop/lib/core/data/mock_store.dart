@@ -60,10 +60,10 @@ class MockStore extends ChangeNotifier {
       'skills': ['Flutter', 'Dart', 'UI/UX'],
       'bio': 'B.Tech CSE • 2nd Year • IIT Indore',
       'about':
-          'Passionate CSE undergrad with a knack for building scalable mobile apps. Active member of GDG. Always open to collaborating on impactful tech projects.',
+          'Passionate CSE undergrad with a knack for building scalable mobile apps. Always open to collaborating on impactful tech projects.',
       'github': 'github.com/shrawan',
       'linkedin': 'linkedin.com/in/shrawan',
-      'clubs': ['Programming Club', 'GDG Core Team', 'SnT Council'],
+      'clubs': ['Programming Club', 'SnT Council'],
       'interests': ['Internship (Summer 2025)', 'Open Source Projects'],
       'projects': [
         {
@@ -183,8 +183,9 @@ class MockStore extends ChangeNotifier {
   final reminders = <Map<String, dynamic>>[];
 
   Future<void> updateCurrentUser(Map<String, dynamic> updatedData) async {
-    if (currentUserId == null || this != instance)
+    if (currentUserId == null || this != instance) {
       throw StateError('Session changed');
+    }
     await _persist?.call(updatedData);
     if (this != instance) throw StateError('Session changed');
     final index = users.indexWhere((u) => u['id'] == currentUserId);

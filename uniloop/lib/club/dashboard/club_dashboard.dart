@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_colors.dart';
 import '../home/club_home_tab.dart';
 import '../events/club_events_tab.dart';
@@ -99,7 +100,8 @@ class ClubDrawer extends StatelessWidget {
 // MAIN DASHBOARD (with Builder fix)
 // ---------------------------------------------------
 class ClubDashboard extends StatefulWidget {
-  const ClubDashboard({super.key});
+  const ClubDashboard({super.key, this.client});
+  final SupabaseClient? client;
 
   @override
   State<ClubDashboard> createState() => _ClubDashboardState();
@@ -109,11 +111,11 @@ class _ClubDashboardState extends State<ClubDashboard> {
   int _currentIndex = 0;
 
   // Exact 4 tabs
-  final List<Widget> _tabs = const [
-    ClubHomeTab(),
-    ClubEventsTab(),
-    ClubProjectsTab(),
-    ClubProfileTab(),
+  List<Widget> get _tabs => [
+    ClubHomeTab(client: widget.client),
+    const ClubEventsTab(),
+    const ClubProjectsTab(),
+    ClubProfileTab(client: widget.client),
   ];
 
   @override

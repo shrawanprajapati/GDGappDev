@@ -25,13 +25,6 @@ class _ClubSettingsPageState extends State<ClubSettingsPage> {
   // Lists
   final List<String> _domains = ['Programming Club', 'Robotics Club', 'GDG'];
 
-  // Heads
-  final String _clubHead = 'Shrawan Prajapati';
-  final Map<String, String> _domainHeads = {
-    'Programming Club': 'Rahul Sharma',
-    'GDG': 'Priya Singh',
-  };
-
   Future<void> _syncFromWebsite() async {
     setState(() => _isFetching = true);
 
@@ -157,43 +150,11 @@ class _ClubSettingsPageState extends State<ClubSettingsPage> {
             ),
             const SizedBox(height: 30),
 
-            // 3. CLUB HEAD SECTION
-            _buildSectionTitle('Club Head'),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                color: ClubColors.surface,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: ClubColors.primary,
-                  child: Icon(Icons.person, color: Colors.white),
-                ),
-                title: Text(
-                  _clubHead,
-                  style: const TextStyle(
-                    color: ClubColors.textPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                trailing: TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    'Change',
-                    style: TextStyle(color: ClubColors.accent),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 30),
-
-            // 4. DOMAINS SECTION
+            // Domains
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildSectionTitle('Domains & Heads'),
+                _buildSectionTitle('Domains'),
                 IconButton(
                   icon: const Icon(Icons.add_circle, color: ClubColors.accent),
                   onPressed: () => _showAddDomainDialog(),
@@ -256,8 +217,6 @@ class _ClubSettingsPageState extends State<ClubSettingsPage> {
   }
 
   Widget _buildDomainCard(String domainName) {
-    String? head = _domainHeads[domainName];
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -289,35 +248,6 @@ class _ClubSettingsPageState extends State<ClubSettingsPage> {
                 onPressed: () {
                   setState(() => _domains.remove(domainName));
                 },
-              ),
-            ],
-          ),
-          const Divider(color: Colors.white12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.star, color: Colors.orangeAccent, size: 16),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Head: ${head ?? "Not Assigned"}',
-                    style: const TextStyle(
-                      color: ClubColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: () => _showAssignHeadDialog(domainName),
-                child: Text(
-                  head == null ? 'Assign Head' : 'Change Head',
-                  style: const TextStyle(
-                    color: ClubColors.accent,
-                    fontSize: 13,
-                  ),
-                ),
               ),
             ],
           ),
@@ -374,53 +304,6 @@ class _ClubSettingsPageState extends State<ClubSettingsPage> {
                 backgroundColor: ClubColors.primary,
               ),
               child: const Text('Add', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showAssignHeadDialog(String domainName) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: ClubColors.surface,
-          title: Text(
-            'Assign Head for $domainName',
-            style: TextStyle(color: ClubColors.textPrimary, fontSize: 18),
-          ),
-          content: const TextField(
-            style: TextStyle(color: ClubColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: 'Enter Student Name or ID',
-              hintStyle: TextStyle(color: ClubColors.textSecondary),
-              filled: true,
-              fillColor: ClubColors.background,
-              border: OutlineInputBorder(borderSide: BorderSide.none),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: ClubColors.textSecondary),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                // Save logic
-                Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ClubColors.primary,
-              ),
-              child: const Text(
-                'Assign',
-                style: TextStyle(color: Colors.white),
-              ),
             ),
           ],
         );

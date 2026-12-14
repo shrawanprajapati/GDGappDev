@@ -1,72 +1,76 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../events/create_event_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../gdg_live.dart';
 
 class ClubHomeTab extends StatelessWidget {
-  const ClubHomeTab({super.key});
+  const ClubHomeTab({super.key, this.client});
+  final SupabaseClient? client;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Welcome back, GDG Club',
-            style: TextStyle(
-              color: ClubColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+    return GdgLive(
+      client: client,
+      tile: (club) => SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              club.clubName,
+              style: const TextStyle(
+                color: ClubColors.textPrimary,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              _buildStatCard('Active Events', '3', ClubColors.primary),
-              const SizedBox(width: 12),
-              _buildStatCard('Applications', '145', ClubColors.accent),
-            ],
-          ),
-          const SizedBox(height: 30),
-          const Text(
-            'Recent Activity',
-            style: TextStyle(
-              color: ClubColors.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+            const SizedBox(height: 12),
+            Text(
+              club.description,
+              style: const TextStyle(color: ClubColors.textSecondary),
             ),
-          ),
-          const SizedBox(height: 12),
-          _buildActivityCard('Rahul applied for GDG Induction', '2 hours ago'),
-          _buildActivityCard(
-            'Tech Fest 2024 registration started',
-            '1 day ago',
-          ),
-          const SizedBox(height: 30),
-          const Text(
-            'Quick Actions',
-            style: TextStyle(
-              color: ClubColors.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+            const SizedBox(height: 20),
+            Row(
+              spacing: 12,
+              children: [
+                if (club.events.isNotEmpty)
+                  _buildStatCard(
+                    'Events',
+                    club.events.length.toString(),
+                    ClubColors.primary,
+                  ),
+                if (club.team.isNotEmpty)
+                  _buildStatCard(
+                    'Team',
+                    club.team.length.toString(),
+                    ClubColors.accent,
+                  ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          _buildActionButton(
-            context,
-            'Post New Event / Induction',
-            Icons.add_box_outlined,
-            () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CreateEventPage(),
+            for (final event in club.events)
+              ListTile(
+                title: Text(event.title),
+                subtitle: Text(
+                  [
+                    event.date,
+                    event.time,
+                    event.venue,
+                  ].where((s) => s.isNotEmpty).join(' · '),
                 ),
-              );
-            },
-          ),
-        ],
+                textColor: ClubColors.textPrimary,
+              ),
+            const SizedBox(height: 20),
+            _buildActionButton(
+              context,
+              'View GDG page',
+              Icons.open_in_new,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => GdgLive(client: client)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -100,43 +104,6 @@ class ClubHomeTab extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildActivityCard(String text, String time) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ClubColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.notifications_active,
-            color: ClubColors.accent,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: ClubColors.textPrimary,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Text(
-            time,
-            style: const TextStyle(
-              color: ClubColors.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-        ],
       ),
     );
   }

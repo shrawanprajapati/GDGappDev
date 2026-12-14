@@ -56,7 +56,10 @@ class CouncilClubsPage extends StatelessWidget {
                             for (final club in clubs)
                               SizedBox(
                                 width: width,
-                                child: club['id'] == 'gdg' && client != null
+                                child:
+                                    (club['id'] == 'gdg' ||
+                                            club['id'] == gdgId) &&
+                                        client != null
                                     ? GdgLive(
                                         client: client!,
                                         tile: (data) => tile(
@@ -64,7 +67,7 @@ class CouncilClubsPage extends StatelessWidget {
                                           club,
                                           'GDG · ${data.clubName}',
                                           data.description,
-                                          () => GdgLive(client: client!),
+                                          () => GdgLive(client: client),
                                         ),
                                       )
                                     : tile(
@@ -74,10 +77,10 @@ class CouncilClubsPage extends StatelessWidget {
                                         club['desc'] ??
                                             'Explore events and projects',
                                         () => ClubDetailPage(
+                                          client: client,
                                           clubData: {
                                             ...club,
                                             'category': councilName,
-                                            'members': 'Active Members',
                                             'color': themeColor,
                                           },
                                         ),

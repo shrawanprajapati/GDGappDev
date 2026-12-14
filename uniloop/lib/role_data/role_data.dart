@@ -32,12 +32,6 @@ class RoleMockData {
       subtitle: 'Nov 01 • Online',
     ),
     SearchItem(
-      id: 'm1',
-      type: 'Member',
-      title: 'Tech Innovators Club',
-      subtitle: 'Club – 12 members',
-    ),
-    SearchItem(
       id: 'p1',
       type: 'Project',
       title: 'AI Resume Coach',

@@ -76,7 +76,9 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
     } else if (_selectedRole == 'Club') {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => ClubDashboard()),
+        MaterialPageRoute(
+          builder: (context) => ClubDashboard(client: widget.client),
+        ),
       );
     } else if (_selectedRole == 'Professor') {
       Navigator.pushReplacement(

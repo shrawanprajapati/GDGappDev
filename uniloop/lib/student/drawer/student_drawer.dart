@@ -13,8 +13,6 @@ import '../workspace/my_projects_page.dart';
 
 // Clubs
 import '../council_clubs_page.dart';
-import '../../club/gdg_live.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 // Alumni & Misc
 import '../alumni/alumni_list_page.dart';
@@ -150,101 +148,12 @@ class StudentDrawer extends StatelessWidget {
                 ),
 
                 // 3. College Clubs
-                _drawerHeader('Know your College clubs'),
-                _technicalCouncil(
-                  context,
-                  student?['campusClient'],
-                  Icons.computer,
-                  Colors.blueAccent,
-                  [
-                    {
-                      'id': 'gdg',
-                      'name': 'GDG - Google Developer Group',
-                      'icon': Icons.developer_board,
-                      'desc': 'Build, learn, and grow with Google tech.',
-                    },
-                    {
-                      'name': 'Programming Club',
-                      'icon': Icons.code,
-                      'desc': 'Competitive coding & dev.',
-                    },
-                    {
-                      'name': 'Robotics Club',
-                      'icon': Icons.smart_toy,
-                      'desc': 'Hardware & automation.',
-                    },
-                    {
-                      'name': 'Astronomy Club',
-                      'icon': Icons.public,
-                      'desc': 'Space & stargazing.',
-                    },
-                  ],
+                _drawerHeader('Clubs & councils'),
+                CampusCouncils(
+                  client: student?['campusClient'],
+                  collegeId: student?['collegeId'],
+                  campus: student?['collegeName'] ?? 'IIT Indore',
                 ),
-                _buildCouncilItem(
-                  context,
-                  'Cultural Club',
-                  Icons.music_note,
-                  Colors.pinkAccent,
-                  [
-                    {
-                      'name': 'Music Club',
-                      'icon': Icons.piano,
-                      'desc': 'Singing & instruments.',
-                    },
-                    {
-                      'name': 'Dance Club',
-                      'icon': Icons.directions_run,
-                      'desc': 'Choreography & street dance.',
-                    },
-                    {
-                      'name': 'Drama Club',
-                      'icon': Icons.theater_comedy,
-                      'desc': 'Acting & theatre.',
-                    },
-                  ],
-                ),
-                _buildCouncilItem(
-                  context,
-                  'Sports',
-                  Icons.sports_soccer,
-                  Colors.greenAccent,
-                  [
-                    {
-                      'name': 'Cricket Team',
-                      'icon': Icons.sports_cricket,
-                      'desc': 'Institute cricket team.',
-                    },
-                    {
-                      'name': 'Football Team',
-                      'icon': Icons.sports_soccer,
-                      'desc': 'Institute football team.',
-                    },
-                    {
-                      'name': 'Athletics Team',
-                      'icon': Icons.directions_run,
-                      'desc': 'Track & field events.',
-                    },
-                  ],
-                ),
-                _buildCouncilItem(
-                  context,
-                  'Association',
-                  Icons.groups,
-                  Colors.orangeAccent,
-                  [
-                    {
-                      'name': 'Alumni Connect',
-                      'icon': Icons.people,
-                      'desc': 'Networking with alumni.',
-                    },
-                    {
-                      'name': 'Counselling Cell',
-                      'icon': Icons.psychology,
-                      'desc': 'Mental health support.',
-                    },
-                  ],
-                ),
-
                 Divider(
                   color: AppColors.textPrimary.withValues(alpha: 0.12),
                   thickness: 1,
@@ -435,72 +344,6 @@ class StudentDrawer extends StatelessWidget {
         style: TextStyle(color: AppColors.textPrimary, fontSize: 15),
       ),
       onTap: onTap ?? () {},
-    );
-  }
-
-  Widget _technicalCouncil(
-    BuildContext context,
-    SupabaseClient? client,
-    IconData icon,
-    Color color,
-    List<Map<String, dynamic>> clubs,
-  ) {
-    if (client == null)
-      return _buildCouncilItem(context, 'Technical Club', icon, color, clubs);
-    return StreamBuilder(
-      stream: client
-          .from('councils')
-          .stream(primaryKey: ['id'])
-          .eq('id', technicalId),
-      builder: (context, snapshot) {
-        final rows = snapshot.data;
-        if (rows == null || rows.isEmpty) {
-          return ListTile(
-            leading: Icon(icon),
-            title: Text(
-              snapshot.hasError ? 'Council unavailable' : 'Technical Council',
-            ),
-          );
-        }
-        return _buildCouncilItem(
-          context,
-          rows.first['name'],
-          icon,
-          color,
-          clubs,
-        );
-      },
-    );
-  }
-
-  Widget _buildCouncilItem(
-    BuildContext context,
-    String name,
-    IconData icon,
-    Color color,
-    List<Map<String, dynamic>> clubs,
-  ) {
-    return ListTile(
-      contentPadding: EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-      leading: Icon(icon, color: color, size: 22),
-      title: Text(
-        name,
-        style: TextStyle(color: AppColors.textPrimary, fontSize: 15),
-      ),
-      onTap: () {
-        Navigator.pop(context);
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CouncilClubsPage(
-              client: MockStore.instance.currentUser?['campusClient'],
-              councilName: name,
-              clubs: clubs,
-              themeColor: color,
-            ),
-          ),
-        );
-      },
     );
   }
 }

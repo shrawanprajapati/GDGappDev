@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../gdg_live.dart';
+import '../club_live.dart';
+import '../themes/club_theme_config.dart';
 
 /// The portal and the student directory share the same live page and editor.
 class ClubProfileTab extends StatelessWidget {
-  const ClubProfileTab({super.key, this.client});
+  const ClubProfileTab({
+    super.key,
+    this.client,
+    required this.id,
+    required this.kind,
+    required this.campus,
+  });
   final SupabaseClient? client;
+  final String id, campus;
+  final PageKind kind;
 
   @override
-  Widget build(BuildContext context) => GdgLive(client: client);
+  Widget build(BuildContext context) =>
+      ClubLive(client: client, id: id, kind: kind, campus: campus);
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uniloop/club/gdg_live.dart';
-import 'package:uniloop/club/gdg_editor.dart';
+import 'package:uniloop/club/themes/club_theme_config.dart';
+import 'package:uniloop/club/club_editor.dart';
 import 'package:uniloop/student/council_clubs_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uniloop/club/themes/gdg/gdg_club_page.dart';
@@ -25,7 +25,7 @@ void main() {
               textScaler: TextScaler.linear(1.4),
             ),
             child: GdgClubPage(
-              data: gdgData({
+              data: clubDataFromRow({
                 'name': 'GDG Test',
                 'description': 'Test club',
                 'events': [
@@ -73,7 +73,7 @@ void main() {
         MaterialApp(
           theme: ThemeData(brightness: brightness),
           home: GdgClubPage(
-            data: gdgData({
+            data: clubDataFromRow({
               'name': 'GDG',
               'description': 'Club',
               'team': team,
@@ -134,7 +134,7 @@ void main() {
     };
     await tester.pumpWidget(
       MaterialApp(
-        home: GdgEditor(client: _Client(), row: row, add: GdgAddition.member),
+        home: ClubEditor(client: _Client(), row: row, add: ClubAddition.member),
       ),
     );
     await tester.pumpAndSettle();
@@ -166,23 +166,28 @@ void main() {
       await tester.binding.setSurfaceSize(Size(width, 700));
       await tester.pumpWidget(
         const MaterialApp(
-          home: CouncilClubsPage(
-            councilName: 'Technical Council',
-            themeColor: Colors.blue,
-            clubs: [
-              {
-                'name': 'Programming Club',
-                'icon': Icons.code,
-                'desc': 'Campus coding',
+          home: Scaffold(
+            body: CouncilClubsPage(
+              council: {
+                'name': 'Technical Council',
+                'id': 'iiti-technical',
+                'theme_id': 'circuit',
               },
-            ],
+              clubs: [
+                {
+                  'name': 'Programming Club',
+                  'theme_id': 'terminal',
+                  'description': 'Campus coding',
+                },
+              ],
+            ),
           ),
         ),
       );
       expect(find.text('Programming Club'), findsOneWidget);
       await tester.pumpWidget(
         MaterialApp(
-          home: GdgEditor(
+          home: ClubEditor(
             client: _Client(),
             row: {
               'name': 'Google Developer Group',
@@ -210,7 +215,7 @@ void main() {
   testWidgets(
     'Published GDG data renders on student page with admin editing gated',
     (tester) async {
-      final data = gdgData({
+      final data = clubDataFromRow({
         'name': 'GDG Campus',
         'description': 'New description',
         'events': [

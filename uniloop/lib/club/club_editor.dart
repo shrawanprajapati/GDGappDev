@@ -1,26 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'gdg_live.dart' show gdgData;
-import 'themes/gdg/gdg_club_page.dart';
+import 'themes/club_theme_config.dart';
+import 'themes/club_style.dart';
+import 'themes/club_page_factory.dart';
 
-enum GdgAddition { event, member }
+enum ClubAddition { event, member }
 
-class GdgEditor extends StatefulWidget {
-  const GdgEditor({
+class ClubEditor extends StatefulWidget {
+  const ClubEditor({
     super.key,
     required this.client,
     required this.row,
     this.add,
+    this.kind = PageKind.club,
+    this.campus = 'IIT Indore',
   });
-  final GdgAddition? add;
+  final ClubAddition? add;
   final SupabaseClient client;
   final PostgrestMap row;
+  final PageKind kind;
+  final String campus;
   @override
-  State<GdgEditor> createState() => _GdgEditorState();
+  State<ClubEditor> createState() => _ClubEditorState();
 }
 
-class _GdgEditorState extends State<GdgEditor> {
+class _ClubEditorState extends State<ClubEditor> {
   final form = GlobalKey<FormState>();
+  late String themeId = widget.row['theme_id'] ?? 'pixel';
+  late Future<List<PostgrestMap>> catalog = loadThemes();
+  Future<List<PostgrestMap>> loadThemes() async => await widget.client
+      .from('club_themes')
+      .select('id,name')
+      .eq('is_free', true)
+      .order('name');
+
+  Widget themePicker() => FutureBuilder(
+    future: catalog,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return TextButton.icon(
+          onPressed: () => setState(() => catalog = loadThemes()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Retry loading themes'),
+        );
+      }
+      final choices = snapshot.data;
+      if (choices == null) return const LinearProgressIndicator();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Page theme', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          const Text('Free themes · Preview before publishing'),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final theme in choices)
+                if (ClubStyle.values.any((s) => s.name == theme['id']))
+                  ChoiceChip(
+                    avatar: Icon(
+                      ClubStyle.resolve(theme['id']).icon,
+                      size: 18,
+                      color: ClubStyle.resolve(theme['id']).accent(context),
+                    ),
+                    label: Text(theme['name']),
+                    selected: themeId == theme['id'],
+                    selectedColor: ClubStyle.resolve(
+                      theme['id'],
+                    ).accent(context).withValues(alpha: .2),
+                    onSelected: (_) => setState(() => themeId = theme['id']),
+                  ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
   late String name = widget.row['name'];
   late String description = widget.row['description'];
   late final groups = <String, List<Map<String, String>>>{
@@ -44,7 +101,7 @@ class _GdgEditorState extends State<GdgEditor> {
     super.initState();
     final addition = widget.add;
     if (addition != null) {
-      addItem(groups[addition == GdgAddition.event ? 'events' : 'team']!);
+      addItem(groups[addition == ClubAddition.event ? 'events' : 'team']!);
     }
   }
 
@@ -76,6 +133,7 @@ class _GdgEditorState extends State<GdgEditor> {
     }
     return {
       'name': name.trim(),
+      'theme_id': themeId,
       'description': description.trim(),
       'team': groups['team'],
       'events': groups['events'],
@@ -93,7 +151,13 @@ class _GdgEditorState extends State<GdgEditor> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => GdgClubPage(data: gdgData(changes), preview: true),
+        builder: (_) => ClubPageFactory.buildPage(
+          data: clubDataFromRow({
+            ...changes,
+            'id': widget.row['id'],
+          }, campus: widget.campus),
+          preview: true,
+        ),
       ),
     );
   }
@@ -107,7 +171,7 @@ class _GdgEditorState extends State<GdgEditor> {
     });
     try {
       final result = await widget.client
-          .from('clubs')
+          .from(widget.kind.table)
           .update(changes)
           .eq('id', widget.row['id'])
           .eq('revision', widget.row['revision'])
@@ -122,7 +186,7 @@ class _GdgEditorState extends State<GdgEditor> {
       } else {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('GDG page published.')));
+        ).showSnackBar(const SnackBar(content: Text('Page published.')));
         Navigator.pop(context);
       }
     } catch (_) {
@@ -194,7 +258,7 @@ class _GdgEditorState extends State<GdgEditor> {
         ),
         const SizedBox(height: 8),
         if (key == 'events')
-          const Text('The first event is featured on the GDG page.'),
+          const Text('The first event is featured on your page.'),
         for (final item in items)
           Card(
             key: ObjectKey(item),
@@ -264,9 +328,11 @@ class _GdgEditorState extends State<GdgEditor> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text(
-        'Edit GDG',
-        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+      title: Text(
+        widget.kind == PageKind.council ? 'Edit council' : 'Edit club',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
       ),
       titleSpacing: 0,
       actions: [
@@ -302,7 +368,9 @@ class _GdgEditorState extends State<GdgEditor> {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Club profile',
+                              widget.kind == PageKind.council
+                                  ? 'Council profile'
+                                  : 'Club profile',
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(fontWeight: FontWeight.w800),
                             ),
@@ -312,13 +380,21 @@ class _GdgEditorState extends State<GdgEditor> {
                             'Preview your changes with the eye icon. Publish updates the student page immediately. Only list team members with their consent.',
                           ),
                           const SizedBox(height: 20),
-                          field('Club name', name, (v) => name = v, limit: 80),
                           field(
-                            'About GDG',
+                            widget.kind == PageKind.council
+                                ? 'Council name'
+                                : 'Club name',
+                            name,
+                            (v) => name = v,
+                            limit: 80,
+                          ),
+                          field(
+                            'About',
                             description,
                             (v) => description = v,
                             limit: 3000,
                           ),
+                          if (widget.row['theme_id'] != null) themePicker(),
                           section('events', 'Events', 'event', {
                             'title': 'Event title',
                             'category': 'Category',

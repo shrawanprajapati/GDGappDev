@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../club_theme_config.dart';
 import 'gdg_colors.dart';
+import '../club_style.dart';
 
 class GdgClubPage extends StatelessWidget {
   const GdgClubPage({
@@ -23,7 +24,10 @@ class GdgClubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _GdgContent(
     page: this,
-    palette: GdgPalette(Theme.of(context).brightness == Brightness.dark),
+    palette: GdgPalette(
+      Theme.of(context).brightness == Brightness.dark,
+      tint: data.style == ClubStyle.pixel ? null : data.style.color,
+    ),
   );
 }
 
@@ -32,6 +36,18 @@ class _GdgContent extends StatelessWidget {
   final GdgClubPage page;
   final GdgPalette palette;
   ClubPageData get data => page.data;
+  ClubStyle get style => data.style;
+  bool get pixel => style == ClubStyle.pixel;
+  String get title => data.clubId == gdgId ? 'GDG' : data.clubName;
+  Color get accent => pixel ? GdgColors.blue : ink(style.color);
+  Color ink(Color color) => pixel
+      ? palette.ink(color)
+      : palette.dark
+      ? Color.lerp(style.color, style.detail, .86)!
+      : style.color;
+  Color tone(Color color) => pixel ? color : accent;
+  Color swatch(int i) => pixel ? GdgColors.googleColors[i % 4] : accent;
+  double get radius => pixel ? 4 : style.radius;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +69,13 @@ class _GdgContent extends StatelessWidget {
               foregroundColor: palette.textPrimary,
               surfaceTintColor: Colors.transparent,
               title: Text(
-                preview ? 'Page preview' : 'GDG',
+                preview
+                    ? 'Page preview'
+                    : data.clubId == gdgId
+                    ? title
+                    : 'Clubs & councils',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: palette.textPrimary,
                   fontWeight: FontWeight.w900,
@@ -69,12 +91,9 @@ class _GdgContent extends StatelessWidget {
                   ),
                 if (onEdit != null && !preview)
                   IconButton(
-                    tooltip: 'Edit GDG',
+                    tooltip: 'Edit $title',
                     onPressed: onEdit,
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      color: GdgColors.blue,
-                    ),
+                    icon: Icon(Icons.edit_outlined, color: accent),
                   ),
               ],
             ),
@@ -156,13 +175,59 @@ class _GdgContent extends StatelessWidget {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: palette.ink(GdgColors.blue),
-          side: BorderSide(color: GdgColors.blue.withValues(alpha: .6)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          foregroundColor: ink(GdgColors.blue),
+          side: BorderSide(color: accent.withValues(alpha: .6)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
         ),
       );
 
   Widget _buildHero() {
+    if (!pixel) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: ClubBanner(
+              style: style,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Icon(style.icon, size: 32),
+                    ),
+                    const SizedBox(height: 22),
+                    FractionallySizedBox(
+                      widthFactor: .74,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        data.clubName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      data.instituteName,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
@@ -210,7 +275,7 @@ class _GdgContent extends StatelessWidget {
                     data.instituteName,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: palette.ink(GdgColors.blue),
+                      color: ink(GdgColors.blue),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -278,7 +343,7 @@ class _GdgContent extends StatelessWidget {
     Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.calendar_today_outlined, color: GdgColors.blue),
+        Icon(Icons.calendar_today_outlined, color: accent),
         const SizedBox(height: 12),
         Text(
           'Upcoming Events',
@@ -290,7 +355,7 @@ class _GdgContent extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'No upcoming events yet. Check back for the next workshop.',
+          'No upcoming events yet. Check back for updates.',
           style: TextStyle(color: palette.textSecondary, height: 1.5),
         ),
       ],
@@ -303,11 +368,11 @@ class _GdgContent extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: palette.surface,
-          borderRadius: BorderRadius.circular(4), // pixel-sharp
-          border: Border.all(color: GdgColors.blue, width: 2),
+          borderRadius: BorderRadius.circular(radius), // pixel-sharp
+          border: Border.all(color: accent, width: pixel ? 2 : 1),
           boxShadow: [
             BoxShadow(
-              color: GdgColors.blue.withValues(alpha: 0.10),
+              color: accent.withValues(alpha: 0.10),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -316,12 +381,12 @@ class _GdgContent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top colour bar (pixel-game style)
-            Row(
-              children: GdgColors.googleColors
-                  .map((c) => Expanded(child: Container(height: 6, color: c)))
-                  .toList(),
-            ),
+            if (pixel)
+              Row(
+                children: GdgColors.googleColors
+                    .map((c) => Expanded(child: Container(height: 6, color: c)))
+                    .toList(),
+              ),
 
             Padding(padding: const EdgeInsets.all(20), child: content),
           ],
@@ -339,13 +404,13 @@ class _GdgContent extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: GdgColors.blue.withValues(alpha: 0.12),
+              color: accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(2),
             ),
             child: Text(
               (event.category.isEmpty ? 'Event' : event.category).toUpperCase(),
               style: TextStyle(
-                color: palette.ink(GdgColors.blue),
+                color: ink(GdgColors.blue),
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
@@ -424,9 +489,11 @@ class _GdgContent extends StatelessWidget {
     onPressed: () => open(context, event.registrationUrl),
     style: ElevatedButton.styleFrom(
       minimumSize: const Size(double.infinity, 48),
-      backgroundColor: const Color(0xFF1967D2),
+      backgroundColor: pixel ? const Color(0xFF1967D2) : style.color,
       foregroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
       elevation: 0,
     ),
     child: const Text(
@@ -436,12 +503,13 @@ class _GdgContent extends StatelessWidget {
     ),
   );
 
-  Widget _eventInfoChip(IconData icon, String text, Color color) {
+  Widget _eventInfoChip(IconData icon, String text, Color source) {
+    final color = tone(source);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: color.withValues(alpha: 0.20)),
       ),
       child: Column(
@@ -452,7 +520,7 @@ class _GdgContent extends StatelessWidget {
             text,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: palette.ink(color),
+              color: ink(color),
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -477,7 +545,7 @@ class _GdgContent extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: palette.surface,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(radius),
               border: Border.all(color: palette.cardBorder),
             ),
             child: Text(
@@ -514,13 +582,14 @@ class _GdgContent extends StatelessWidget {
     );
   }
 
-  Widget _statCard(String value, String label, Color color) {
+  Widget _statCard(String value, String label, Color source) {
+    final color = tone(source);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           color: palette.surface,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(radius),
           border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
@@ -528,7 +597,7 @@ class _GdgContent extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                color: palette.ink(color),
+                color: ink(color),
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
               ),
@@ -595,12 +664,12 @@ class _GdgContent extends StatelessWidget {
   }
 
   Widget _upcomingEventCard(BuildContext context, ClubEvent event, int index) {
-    final color = GdgColors.googleColors[index % 4];
+    final color = swatch(index);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -619,7 +688,7 @@ class _GdgContent extends StatelessWidget {
                 child: Text(
                   event.category,
                   style: TextStyle(
-                    color: palette.ink(color),
+                    color: ink(color),
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                   ),
@@ -704,12 +773,12 @@ class _GdgContent extends StatelessWidget {
   }
 
   Widget _teamMemberCard(ClubTeamMember member, int index) {
-    final color = GdgColors.googleColors[index % 4];
+    final color = swatch(index);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: palette.cardBorder),
       ),
       child: Column(
@@ -721,7 +790,7 @@ class _GdgContent extends StatelessWidget {
             child: Text(
               member.name.isNotEmpty ? member.name.characters.first : '?',
               style: TextStyle(
-                color: palette.ink(color),
+                color: ink(color),
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
               ),
@@ -742,7 +811,7 @@ class _GdgContent extends StatelessWidget {
             member.role,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: palette.ink(color),
+              color: ink(color),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -777,12 +846,12 @@ class _GdgContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: _cards(data.pastHighlights.length, 210, (i) {
-              final color = GdgColors.googleColors[i % 4];
+              final color = swatch(i);
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: palette.surface,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(radius),
                   border: Border.all(color: color.withValues(alpha: 0.25)),
                 ),
                 child: Row(
@@ -835,10 +904,10 @@ class _GdgContent extends StatelessWidget {
             children: data.socialLinks.entries
                 .where((e) => e.key.trim().isNotEmpty)
                 .map((entry) {
-                  final color = GdgColors.googleColors[entry.key.length % 4];
+                  final color = swatch(entry.key.length);
                   return InkWell(
                     onTap: () => open(context, entry.value),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(radius),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -846,7 +915,7 @@ class _GdgContent extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: palette.surface,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(radius),
                         border: Border.all(color: color.withValues(alpha: 0.3)),
                       ),
                       child: Row(
@@ -862,7 +931,7 @@ class _GdgContent extends StatelessWidget {
                             child: Text(
                               entry.key,
                               style: TextStyle(
-                                color: palette.ink(color),
+                                color: ink(color),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -886,7 +955,7 @@ class _GdgContent extends StatelessWidget {
   Widget _sectionTitle(String title, Color accentColor) {
     return Row(
       children: [
-        Container(width: 4, height: 20, color: accentColor),
+        Container(width: 4, height: 20, color: tone(accentColor)),
         const SizedBox(width: 10),
         Expanded(
           child: Text(

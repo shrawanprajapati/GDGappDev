@@ -5,7 +5,8 @@ import '../home/club_home_tab.dart';
 import '../events/club_events_tab.dart';
 import '../profile/club_profile_tab.dart';
 import '../projects/club_projects_tab.dart';
-import '../events/create_event_page.dart';
+import '../themes/club_theme_config.dart';
+import '../club_editor.dart';
 import '../../core/role_search_delegate.dart';
 import '../../role_data/role_data.dart';
 
@@ -13,7 +14,8 @@ import '../../role_data/role_data.dart';
 // OPTIONAL: keep ClubDrawer in this file or import it
 // ---------------------------------------------------
 class ClubDrawer extends StatelessWidget {
-  const ClubDrawer({super.key});
+  const ClubDrawer({super.key, required this.addEvent});
+  final VoidCallback addEvent;
 
   @override
   Widget build(BuildContext context) {
@@ -69,12 +71,8 @@ class ClubDrawer extends StatelessWidget {
               style: TextStyle(color: ClubColors.textPrimary),
             ),
             onTap: () {
-              // First close the drawer
-              Navigator.of(context).pop();
-              // Then push the existing CreateEventPage
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CreateEventPage()),
-              );
+              Navigator.pop(context);
+              addEvent();
             },
           ),
           ListTile(
@@ -99,6 +97,8 @@ class ClubDrawer extends StatelessWidget {
 // ---------------------------------------------------
 // MAIN DASHBOARD (with Builder fix)
 // ---------------------------------------------------
+typedef _Assignment = ({String id, String name, String campus, PageKind kind});
+
 class ClubDashboard extends StatefulWidget {
   const ClubDashboard({super.key, this.client});
   final SupabaseClient? client;
@@ -109,20 +109,129 @@ class ClubDashboard extends StatefulWidget {
 
 class _ClubDashboardState extends State<ClubDashboard> {
   int _currentIndex = 0;
+  int _selected = 0;
+  late Future<List<_Assignment>> pages = assignments();
 
-  // Exact 4 tabs
-  List<Widget> get _tabs => [
-    ClubHomeTab(client: widget.client),
-    const ClubEventsTab(),
-    const ClubProjectsTab(),
-    ClubProfileTab(client: widget.client),
-  ];
+  Future<List<_Assignment>> assignments() async {
+    final client = widget.client;
+    final uid = client?.auth.currentUser?.id;
+    if (client == null || uid == null) return [];
+    final result = <_Assignment>[];
+    for (final kind in PageKind.values) {
+      final relation = kind == PageKind.club
+          ? 'councils(colleges(name))'
+          : 'colleges(name)';
+      final rows = await client
+          .from(kind.assignments)
+          .select('${kind.table}!inner(id,name,$relation)')
+          .eq('user_id', uid);
+      for (final row in rows) {
+        final page = row[kind.table];
+        final council = kind == PageKind.club ? page['councils'] : page;
+        result.add((
+          id: page['id'] as String,
+          name: page['name'] as String,
+          kind: kind,
+          campus: council['colleges']['name'] as String,
+        ));
+      }
+    }
+    return result;
+  }
 
   @override
-  Widget build(BuildContext context) {
+  void didUpdateWidget(ClubDashboard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.client != oldWidget.client) {
+      _selected = 0;
+      pages = assignments();
+    }
+  }
+
+  Future<void> addEvent(_Assignment page) async {
+    final client = widget.client!;
+    try {
+      final row = await client
+          .from(page.kind.table)
+          .select()
+          .eq('id', page.id)
+          .single();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ClubEditor(
+            client: client,
+            row: row,
+            kind: page.kind,
+            campus: page.campus,
+            add: ClubAddition.event,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to open event editor. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    key: ObjectKey(pages),
+    future: pages,
+    builder: (context, snapshot) {
+      final list = snapshot.data;
+      if (list == null || list.isEmpty) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Club portal')),
+          body: Center(
+            child: snapshot.hasError
+                ? TextButton(
+                    onPressed: () => setState(() => pages = assignments()),
+                    child: const Text('Could not load assignments · Retry'),
+                  )
+                : list == null
+                ? const CircularProgressIndicator()
+                : const Text('No club or council assigned to this account.'),
+          ),
+        );
+      }
+      return portal(list);
+    },
+  );
+
+  Widget portal(List<_Assignment> pages) {
+    final page = pages[_selected];
+    final tabs = [
+      ClubHomeTab(
+        client: widget.client,
+        id: page.id,
+        kind: page.kind,
+        campus: page.campus,
+      ),
+      ClubEventsTab(
+        client: widget.client!,
+        id: page.id,
+        kind: page.kind,
+        campus: page.campus,
+        addEvent: () => addEvent(page),
+      ),
+      const ClubProjectsTab(),
+      ClubProfileTab(
+        client: widget.client,
+        id: page.id,
+        kind: page.kind,
+        campus: page.campus,
+      ),
+    ];
     return Scaffold(
       backgroundColor: ClubColors.background,
-      drawer: const ClubDrawer(), // <- side drawer
+      drawer: ClubDrawer(addEvent: () => addEvent(page)),
 
       appBar: AppBar(
         backgroundColor: ClubColors.background,
@@ -137,11 +246,22 @@ class _ClubDashboardState extends State<ClubDashboard> {
         ),
 
         // ----- TITLE -----
-        title: const Text(
-          'Club Portal',
-          style: TextStyle(
-            color: ClubColors.textPrimary,
-            fontWeight: FontWeight.bold,
+        title: DropdownButtonHideUnderline(
+          child: DropdownButton<int>(
+            value: _selected,
+            isExpanded: true,
+            dropdownColor: ClubColors.surface,
+            style: const TextStyle(color: ClubColors.textPrimary, fontSize: 17),
+            items: [
+              for (final (i, option) in pages.indexed)
+                DropdownMenuItem(
+                  value: i,
+                  child: Text(option.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (i) {
+              if (i != null) setState(() => _selected = i);
+            },
           ),
         ),
 
@@ -154,7 +274,7 @@ class _ClubDashboardState extends State<ClubDashboard> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _tabs[_currentIndex],
+      body: tabs[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),

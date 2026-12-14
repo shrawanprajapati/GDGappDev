@@ -16,14 +16,20 @@ class GdgColors {
 
 /// Keep the original pixel art and adjust surfaces and text for readability.
 class GdgPalette {
-  const GdgPalette(this.dark);
+  const GdgPalette(this.dark, {this.tint});
   final bool dark;
+  final Color? tint;
 
-  Color get background =>
-      dark ? const Color(0xFF12141A) : const Color(0xFFFAFAFA);
-  Color get surface => dark ? const Color(0xFF20232B) : Colors.white;
+  Color _surface(Color base, double opacity) =>
+      tint == null ? base : Color.lerp(base, tint, opacity)!;
+  Color get background => _surface(
+    dark ? const Color(0xFF12141A) : const Color(0xFFFAFAFA),
+    dark ? .14 : .04,
+  );
+  Color get surface =>
+      _surface(dark ? const Color(0xFF20232B) : Colors.white, dark ? .22 : 0);
   Color get cardBorder =>
-      dark ? const Color(0xFF434754) : const Color(0xFFE0E0E0);
+      _surface(dark ? const Color(0xFF434754) : const Color(0xFFE0E0E0), .26);
   Color get textPrimary =>
       dark ? const Color(0xFFF1F3FC) : const Color(0xFF1A1A2E);
   Color get textSecondary =>

@@ -121,4 +121,31 @@ try {
   await admin("update uniloop_private.student_email_rules set enabled=false");
   assert.deepEqual(await access(),[]);
   console.log('Student verification, revocation and file policies passed');
+  await db.exec('reset role');
+  await db.exec(readFileSync(new URL('../migrations/20261214193117_campus_club_themes.sql',import.meta.url),'utf8'));
+  await db.exec(`insert into council_admins values ('iiti-cultural','${other}');
+    insert into club_admins values ('iiti-music','${other}');
+    set role anon`);
+  assert.equal(await count('councils'),4);
+  assert.equal(await count('clubs'),13); // Includes the extra test club.
+  assert.equal(await count('club_themes'),12);
+  await denied('select * from council_admins');
+  await denied("update councils set name='X'");
+  await db.exec(`set role authenticated; set test.uid='${first}'`);
+  assert.equal(await count('council_admins'),0);
+  await denied("update club_themes set is_free=false");
+  await denied(`insert into council_admins values ('iiti-sports','${first}')`);
+  assert.equal((await db.query("update councils set theme_id='orbit' returning id")).rows.length,0);
+  assert.equal((await db.query("select description from clubs where id='iiti-gdg'")).rows[0].description,'Updated');
+  assert.deepEqual((await db.query("update clubs set theme_id='orbit' returning id")).rows,[{id:'iiti-gdg'}]);
+  await db.exec(`set test.uid='${other}'`);
+  await denied('update councils set revision=2');
+  await denied('update councils set college_id=gen_random_uuid()');
+  assert.deepEqual((await db.query("update councils set theme_id='motion' where revision=1 returning id,revision")).rows,[{id:'iiti-cultural',revision:2}]);
+  assert.equal((await db.query("update councils set name='Stale' where revision=1 returning id")).rows.length,0);
+  assert.deepEqual((await db.query("update clubs set theme_id='stage' returning id")).rows,[{id:'iiti-music'}]);
+  await admin("update club_themes set is_free=false where id='bloom'");
+  await denied("update clubs set theme_id='bloom'");
+  await denied("update councils set theme_id='bloom'");
+  console.log('Council and club theme permissions passed');
 } finally { await db.close(); }

@@ -14,7 +14,7 @@ void main() {
       addTearDown(client.dispose);
       final college = await client
           .from('colleges')
-          .select('name')
+          .select('id,name')
           .eq('slug', 'iiti')
           .single();
       expect(college['name'], 'IIT Indore');
@@ -25,6 +25,37 @@ void main() {
           .single();
       expect(club['councils']['colleges']['slug'], 'iiti');
       expect(club['name'], isNotEmpty);
+      final themes = await client
+          .from('club_themes')
+          .select('id')
+          .eq('is_free', true);
+      final ids = themes.map((t) => t['id']).toSet();
+      final councils = await client
+          .from('councils')
+          .select('id,theme_id,clubs(id,theme_id)')
+          .eq('college_id', college['id']);
+      expect(
+        councils.map((row) => row['id']),
+        containsAll([
+          'iiti-technical',
+          'iiti-cultural',
+          'iiti-sports',
+          'iiti-association',
+        ]),
+      );
+      final groups = councils
+          .expand((row) => (row['clubs'] as List).cast<Map>())
+          .toList();
+      expect(groups.length, greaterThanOrEqualTo(12));
+      for (final row in [...councils, ...groups]) {
+        expect(ids, contains(row['theme_id']));
+      }
+      await expectLater(
+        client.from('council_admins').select().limit(0),
+        throwsA(
+          isA<PostgrestException>().having((e) => e.code, 'code', '42501'),
+        ),
+      );
       await expectLater(
         client.rpc('my_student_access'),
         throwsA(

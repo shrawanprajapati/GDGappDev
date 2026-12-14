@@ -1,98 +1,293 @@
 import 'package:flutter/material.dart';
-import 'club_detail_page.dart';
-import '../club/gdg_live.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../club/club_live.dart';
+import '../club/themes/club_style.dart';
+import '../club/themes/club_theme_config.dart';
+import 'club_detail_page.dart';
 
-class CouncilClubsPage extends StatelessWidget {
-  final String councilName;
-  final List<Map<String, dynamic>> clubs;
-  final Color themeColor;
-  final SupabaseClient? client;
-
-  const CouncilClubsPage({
+class CampusCouncils extends StatelessWidget {
+  const CampusCouncils({
     super.key,
-    required this.councilName,
-    required this.clubs,
-    required this.themeColor,
-    this.client,
+    required this.client,
+    required this.collegeId,
+    required this.campus,
   });
+  final SupabaseClient? client;
+  final String? collegeId;
+  final String campus;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Clubs & councils')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 44),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      councilName,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'IIT Indore  ·  ${clubs.length} ${clubs.length == 1 ? 'club' : 'clubs'}',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 24),
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final width = box.maxWidth >= 700
-                            ? (box.maxWidth - 16) / 2
-                            : box.maxWidth;
-                        return Wrap(
-                          spacing: 16,
-                          runSpacing: 16,
-                          children: [
-                            for (final club in clubs)
-                              SizedBox(
-                                width: width,
-                                child:
-                                    (club['id'] == 'gdg' ||
-                                            club['id'] == gdgId) &&
-                                        client != null
-                                    ? GdgLive(
-                                        client: client!,
-                                        tile: (data) => tile(
-                                          context,
-                                          club,
-                                          'GDG · ${data.clubName}',
-                                          data.description,
-                                          () => GdgLive(client: client),
-                                        ),
-                                      )
-                                    : tile(
-                                        context,
-                                        club,
-                                        club['name'],
-                                        club['desc'] ??
-                                            'Explore events and projects',
-                                        () => ClubDetailPage(
-                                          client: client,
-                                          clubData: {
-                                            ...club,
-                                            'category': councilName,
-                                            'color': themeColor,
-                                          },
-                                        ),
-                                      ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                ),
+    final backend = client;
+    final id = collegeId;
+    if (backend == null || id == null) {
+      return const ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text('Sign in to view campus clubs'),
+      );
+    }
+    return _DirectoryStream(
+      client: backend,
+      kind: PageKind.council,
+      parentId: id,
+      builder: (context, rows) => Column(
+        children: [
+          for (final row in rows)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                ClubStyle.resolve(row['theme_id']).icon,
+                color: ClubStyle.resolve(row['theme_id']).accent(context),
               ),
+              title: Text(row['name']),
+              onTap: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(
+                  MaterialPageRoute(
+                    builder: (_) => CouncilDirectory(
+                      client: backend,
+                      councilId: row['id'],
+                      collegeId: id,
+                      campus: campus,
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// Keep one filtered subscription for each list, independent of its size.
+class _DirectoryStream extends StatefulWidget {
+  const _DirectoryStream({
+    required this.client,
+    required this.kind,
+    required this.parentId,
+    required this.builder,
+  });
+  final SupabaseClient client;
+  final PageKind kind;
+  final String parentId;
+  final Widget Function(BuildContext, List<PostgrestMap>) builder;
+  @override
+  State<_DirectoryStream> createState() => _DirectoryStreamState();
+}
+
+class _DirectoryStreamState extends State<_DirectoryStream> {
+  Stream<List<PostgrestMap>> watch() => widget.client
+      .from(widget.kind.table)
+      .stream(primaryKey: ['id'])
+      .eq(
+        widget.kind == PageKind.council ? 'college_id' : 'council_id',
+        widget.parentId,
+      )
+      .order('name');
+  late Stream<List<PostgrestMap>> stream = watch();
+  @override
+  void didUpdateWidget(_DirectoryStream oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.client != widget.client ||
+        oldWidget.kind != widget.kind ||
+        oldWidget.parentId != widget.parentId) {
+      stream = watch();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    key: ObjectKey(stream),
+    stream: stream,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(
+          child: TextButton.icon(
+            onPressed: () => setState(() => stream = watch()),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Directory unavailable · Retry'),
+          ),
+        );
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: LinearProgressIndicator());
+      }
+      if (snapshot.data!.isEmpty && widget.kind == PageKind.council) {
+        return const Center(child: Text('No councils published yet.'));
+      }
+      return widget.builder(context, snapshot.data!);
+    },
+  );
+}
+
+class CouncilDirectory extends StatelessWidget {
+  const CouncilDirectory({
+    super.key,
+    required this.client,
+    required this.collegeId,
+    required this.councilId,
+    required this.campus,
+  });
+  final SupabaseClient client;
+  final String collegeId, councilId, campus;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Clubs & councils')),
+    body: SafeArea(
+      child: _DirectoryStream(
+        client: client,
+        kind: PageKind.council,
+        parentId: collegeId,
+        builder: (context, councils) {
+          final council = councils
+              .where((r) => r['id'] == councilId)
+              .firstOrNull;
+          if (council == null) {
+            return const Center(child: Text('Council unavailable'));
+          }
+          return _DirectoryStream(
+            client: client,
+            kind: PageKind.club,
+            parentId: councilId,
+            builder: (context, clubs) => CouncilClubsPage(
+              client: client,
+              council: council,
+              clubs: clubs,
+              campus: campus,
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class CouncilClubsPage extends StatelessWidget {
+  const CouncilClubsPage({
+    super.key,
+    required this.council,
+    required this.clubs,
+    this.client,
+    this.campus = 'IIT Indore',
+  });
+  final PostgrestMap council;
+  final List<PostgrestMap> clubs;
+  final SupabaseClient? client;
+  final String campus;
+  @override
+  Widget build(BuildContext context) {
+    final style = ClubStyle.resolve(council['theme_id']);
+    return SingleChildScrollView(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 44),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClubBanner(
+                  style: style,
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          campus,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FractionallySizedBox(
+                          widthFactor: .75,
+                          child: Text(
+                            council['name'],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              height: 1.1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: style.color,
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ClubLive(
+                                client: client,
+                                id: council['id'],
+                                kind: PageKind.council,
+                                campus: campus,
+                              ),
+                            ),
+                          ),
+                          label: const Text('Council page'),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Clubs & teams · ${clubs.length}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 16),
+                if (clubs.isEmpty) const Text('No clubs published yet.'),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final columns =
+                        box.maxWidth >= 960 &&
+                            clubs.length >= 3 &&
+                            clubs.length != 4
+                        ? 3
+                        : box.maxWidth >= 590 && clubs.length >= 2
+                        ? 2
+                        : 1;
+                    return Column(
+                      spacing: 16,
+                      children: [
+                        for (
+                          int start = 0;
+                          start < clubs.length;
+                          start += columns
+                        )
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 16,
+                              children: [
+                                for (int i = start; i < start + columns; i++)
+                                  Expanded(
+                                    child: i < clubs.length
+                                        ? _tile(context, clubs[i])
+                                        : const SizedBox(),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -100,57 +295,71 @@ class CouncilClubsPage extends StatelessWidget {
     );
   }
 
-  Widget tile(
-    BuildContext context,
-    Map<String, dynamic> club,
-    String name,
-    String description,
-    Widget Function() page,
-  ) {
+  Widget _tile(BuildContext context, PostgrestMap club) {
+    final style = ClubStyle.resolve(club['theme_id']);
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      color: theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: .18)),
+        borderRadius: BorderRadius.circular(style.radius),
+        side: BorderSide(color: style.accent(context).withValues(alpha: .35)),
       ),
       child: InkWell(
-        onTap: () =>
-            Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ClubDetailPage(client: client, clubData: club, campus: campus),
+          ),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(12),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: themeColor.withValues(alpha: .13),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(club['icon'], color: themeColor, size: 26),
+              ClubBanner(
+                style: style,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Icon(style.icon, size: 34),
                   ),
-                  const Spacer(),
-                  const Icon(Icons.arrow_forward_rounded, size: 21),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                name,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 16, 6, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        club['id'] == gdgId
+                            ? 'GDG · ${club['name']}'
+                            : club['name'],
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_outward,
+                      size: 20,
+                      color: style.accent(context),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                child: Text(
+                  club['description'],
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                ),
               ),
             ],
           ),

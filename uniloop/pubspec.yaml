@@ -41,6 +41,7 @@ dependencies:
   supabase_flutter: ^2.18.5
 
 dev_dependencies:
+  http: ^1.7.0
   flutter_test:
     sdk: flutter
 

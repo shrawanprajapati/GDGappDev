@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../gdg_live.dart';
+import '../club_live.dart';
+import '../themes/club_theme_config.dart';
 
 class ClubHomeTab extends StatelessWidget {
-  const ClubHomeTab({super.key, this.client});
+  const ClubHomeTab({
+    super.key,
+    this.client,
+    required this.id,
+    required this.kind,
+    required this.campus,
+  });
   final SupabaseClient? client;
+  final String id, campus;
+  final PageKind kind;
 
   @override
   Widget build(BuildContext context) {
-    return GdgLive(
+    return ClubLive(
       client: client,
+      id: id,
+      kind: kind,
+      campus: campus,
       tile: (club) => SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -37,13 +49,13 @@ class ClubHomeTab extends StatelessWidget {
                   _buildStatCard(
                     'Events',
                     club.events.length.toString(),
-                    ClubColors.primary,
+                    club.style.detail,
                   ),
                 if (club.team.isNotEmpty)
                   _buildStatCard(
                     'Team',
                     club.team.length.toString(),
-                    ClubColors.accent,
+                    club.style.detail,
                   ),
               ],
             ),
@@ -62,11 +74,18 @@ class ClubHomeTab extends StatelessWidget {
             const SizedBox(height: 20),
             _buildActionButton(
               context,
-              'View GDG page',
+              kind == PageKind.council ? 'View council page' : 'View club page',
               Icons.open_in_new,
               () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => GdgLive(client: client)),
+                MaterialPageRoute(
+                  builder: (_) => ClubLive(
+                    client: client,
+                    id: id,
+                    kind: kind,
+                    campus: campus,
+                  ),
+                ),
               ),
             ),
           ],

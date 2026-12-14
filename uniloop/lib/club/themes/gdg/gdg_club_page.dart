@@ -23,6 +23,7 @@ class GdgClubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GdgContent(
+    key: ValueKey(data.clubId),
     page: this,
     palette: GdgPalette(
       Theme.of(context).brightness == Brightness.dark,
@@ -31,10 +32,23 @@ class GdgClubPage extends StatelessWidget {
   );
 }
 
-class _GdgContent extends StatelessWidget {
-  const _GdgContent({required this.page, required this.palette});
+enum _PageView { admin, student }
+
+class _GdgContent extends StatefulWidget {
+  const _GdgContent({super.key, required this.page, required this.palette});
   final GdgClubPage page;
   final GdgPalette palette;
+
+  @override
+  State<_GdgContent> createState() => _GdgContentState();
+}
+
+class _GdgContentState extends State<_GdgContent> {
+  // Keep the choice local to this page in this tab. Live rows can change
+  // while the admin is observing the published student view.
+  _PageView view = _PageView.admin;
+  GdgClubPage get page => widget.page;
+  GdgPalette get palette => widget.palette;
   ClubPageData get data => page.data;
   ClubStyle get style => data.style;
   bool get pixel => style == ClubStyle.pixel;
@@ -49,11 +63,49 @@ class _GdgContent extends StatelessWidget {
   Color swatch(int i) => pixel ? GdgColors.googleColors[i % 4] : accent;
   double get radius => pixel ? 4 : style.radius;
 
+  Widget _viewSwitch() => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: SegmentedButton<_PageView>(
+      segments: const [
+        ButtonSegment(
+          value: _PageView.admin,
+          icon: Icon(Icons.tune_rounded, size: 18),
+          label: Text('Admin view'),
+        ),
+        ButtonSegment(
+          value: _PageView.student,
+          icon: Icon(Icons.school_outlined, size: 18),
+          label: Text('Student view'),
+        ),
+      ],
+      showSelectedIcon: false,
+      selected: {view},
+      onSelectionChanged: (selection) =>
+          setState(() => view = selection.single),
+      style: SegmentedButton.styleFrom(
+        backgroundColor: palette.surface,
+        foregroundColor: palette.textSecondary,
+        selectedBackgroundColor: ink(GdgColors.blue).withValues(alpha: .14),
+        selectedForegroundColor: ink(GdgColors.blue),
+        side: BorderSide(color: palette.cardBorder),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final onEdit = page.onEdit;
     final onRefresh = page.onRefresh;
     final preview = page.preview;
+    final canSwitch = !preview && page.onEdit != null;
+    final onEdit = canSwitch && view == _PageView.admin ? page.onEdit : null;
+    final inlineSwitch =
+        MediaQuery.sizeOf(context).width >= 720 &&
+        MediaQuery.textScalerOf(context).scale(13) <= 17;
     final upcoming = data.events.where((event) => event.isUpcoming).toList();
     final featured = upcoming.isEmpty
         ? _emptyEvent()
@@ -68,6 +120,15 @@ class _GdgContent extends StatelessWidget {
               backgroundColor: palette.surface,
               foregroundColor: palette.textPrimary,
               surfaceTintColor: Colors.transparent,
+              bottom: canSwitch && !inlineSwitch
+                  ? PreferredSize(
+                      preferredSize: const Size.fromHeight(56),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: _viewSwitch(),
+                      ),
+                    )
+                  : null,
               title: Text(
                 preview
                     ? 'Page preview'
@@ -89,11 +150,16 @@ class _GdgContent extends StatelessWidget {
                     onPressed: onRefresh,
                     icon: Icon(Icons.refresh, color: palette.textPrimary),
                   ),
-                if (onEdit != null && !preview)
+                if (onEdit != null)
                   IconButton(
                     tooltip: 'Edit $title',
                     onPressed: onEdit,
                     icon: Icon(Icons.edit_outlined, color: accent),
+                  ),
+                if (canSwitch && inlineSwitch)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _viewSwitch(),
                   ),
               ],
             ),
@@ -124,8 +190,7 @@ class _GdgContent extends StatelessWidget {
                         if (upcoming.length > 1)
                           _buildUpcomingEvents(context, upcoming.sublist(1)),
                         if (data.team.isNotEmpty) _buildTeam(),
-                        if (!preview &&
-                            onEdit != null &&
+                        if (onEdit != null &&
                             (page.onAddMember != null ||
                                 page.onAddEvent != null))
                           Padding(

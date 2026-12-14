@@ -31,6 +31,116 @@ Map<String, dynamic> entry(ClubStyle style) => {
   'links': {'Website': 'https://example.org'},
 };
 void main() {
+  testWidgets('Only assigned admins can switch the live view, never a draft', (
+    tester,
+  ) async {
+    final data = clubDataFromRow(entry(ClubStyle.stage));
+    for (final preview in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ClubPageFactory.buildPage(
+            data: data,
+            preview: preview,
+            onEdit: preview ? () {} : null,
+            onAddMember: () {},
+            onAddEvent: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Student view'), findsNothing);
+      expect(find.text('Admin view'), findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.text('Add member'), findsNothing);
+      expect(find.text('Add event'), findsNothing);
+    }
+  });
+
+  for (final width in [320.0, 1280.0]) {
+    testWidgets(
+      'Student view stays read-only through live page updates at $width',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        var edits = 0;
+        var refreshes = 0;
+        final isPhone = width == 320;
+        final id = isPhone ? gdgId : 'iiti-technical';
+        Future<void> show(
+          ClubStyle style,
+          String message, {
+          bool assigned = true,
+        }) async {
+          final data = clubDataFromRow({
+            ...entry(style),
+            'id': id,
+            'name': isPhone ? 'Google Developer Group' : 'Technical Council',
+            'description': message,
+            'events': [],
+            'team': [],
+          });
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: isPhone ? ThemeData.dark() : ThemeData.light(),
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 1100),
+                  textScaler: TextScaler.linear(isPhone ? 1.4 : 1),
+                ),
+                child: ClubPageFactory.buildPage(
+                  data: data,
+                  onRefresh: () => refreshes++,
+                  onEdit: assigned ? () => edits++ : null,
+                  onAddMember: assigned ? () => edits++ : null,
+                  onAddEvent: assigned ? () => edits++ : null,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        await show(
+          isPhone ? ClubStyle.pixel : ClubStyle.circuit,
+          'First version',
+        );
+        expect(find.text('Add member'), findsOneWidget);
+        expect(find.text('Add event'), findsOneWidget);
+        expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+        await tester.tap(find.text('Student view'));
+        await tester.pumpAndSettle();
+        expect(find.text('First version'), findsOneWidget);
+        expect(find.byIcon(Icons.edit_outlined), findsNothing);
+        expect(find.text('Add event'), findsNothing);
+        expect(find.text('Add member'), findsNothing);
+        await tester.tap(find.byTooltip('Refresh'));
+        expect(refreshes, 1);
+        await show(ClubStyle.orbit, 'Published from the other tab');
+        expect(find.text('First version'), findsNothing);
+        expect(find.text('Published from the other tab'), findsOneWidget);
+        expect(
+          tester.widget<ClubBanner>(find.byType(ClubBanner)).style,
+          ClubStyle.orbit,
+        );
+        expect(find.byIcon(Icons.edit_outlined), findsNothing);
+        expect(edits, 0);
+        await tester.tap(find.text('Admin view'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        expect(edits, 1);
+        expect(find.text('Add member'), findsOneWidget);
+        expect(find.text('Add event'), findsOneWidget);
+        await show(
+          ClubStyle.orbit,
+          'Published from the other tab',
+          assigned: false,
+        );
+        expect(find.text('Admin view'), findsNothing);
+        expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      },
+    );
+  }
   for (final kind in PageKind.values) {
     testWidgets('Preview and publish a new theme for one ${kind.name}', (
       tester,

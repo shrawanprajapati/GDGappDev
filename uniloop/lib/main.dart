@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth/campus_access.dart';
 import 'auth/email_access.dart';
+import 'auth/university_login_page.dart';
 import 'core/app_theme.dart';
 import 'core/app_routes.dart';
 import 'onboarding/intro_page.dart'
@@ -107,12 +108,14 @@ class UniloopApp extends StatelessWidget {
           ],
           routes: {
             AppRoutes.intro: landing,
-            for (final path in [
-              AppRoutes.onboarding,
-              AppRoutes.login,
-              AppRoutes.universityLogin,
-            ])
-              path: (_) => OnboardingPage(client: backend),
+            AppRoutes.onboarding: (_) => OnboardingPage(client: backend),
+            // Keep the named routes useful for deep links and older callers.
+            // The current onboarding UI is the sign-in/access entry point.
+            AppRoutes.login: (_) => OnboardingPage(client: backend),
+            AppRoutes.universityLogin: (_) =>
+                UniversityLoginPage(client: backend),
+            AppRoutes.universityMember: (_) =>
+                UniversityLoginPage(client: backend),
             AppRoutes.explore: (_) => backend == null
                 ? const Scaffold(
                     appBar: null,

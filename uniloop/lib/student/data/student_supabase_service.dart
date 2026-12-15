@@ -50,7 +50,9 @@ class StudentSupabaseService {
           .order('created_at', ascending: false);
       return [for (final row in rows) _project(Map<String, dynamic>.from(row))];
     } catch (_) {
-      return _fallbackProjects();
+      // Never show demo projects to an authenticated user. An empty result
+      // keeps the UI honest and lets the page render its empty state.
+      return const [];
     }
   }
 
@@ -76,7 +78,7 @@ class StudentSupabaseService {
           .order('created_at', ascending: false);
       return [for (final row in rows) _team(Map<String, dynamic>.from(row))];
     } catch (_) {
-      return _fallbackTeams();
+      return const [];
     }
   }
 
@@ -113,7 +115,8 @@ class StudentSupabaseService {
           },
       ];
     } catch (_) {
-      return fallback;
+      // Live accounts must not fall back to seeded demo reminders.
+      return const [];
     }
   }
 
@@ -165,9 +168,7 @@ class StudentSupabaseService {
         for (final row in rows) _opportunity(Map<String, dynamic>.from(row)),
       ];
     } catch (_) {
-      return kind == null
-          ? fallback
-          : fallback.where((item) => item['kind'] == kind).toList();
+      return const [];
     }
   }
 

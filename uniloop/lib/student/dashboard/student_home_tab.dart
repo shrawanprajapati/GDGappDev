@@ -1,15 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_colors.dart';
 import '../events/student_events_page.dart';
 import '../data/student_supabase_service.dart';
 import '../projects/find_project_page.dart';
+import '../projects/project_details_page.dart';
 import '../student_ui.dart';
 import '../../core/data/mock_store.dart';
 
-class StudentHomeTab extends StatelessWidget {
+class StudentHomeTab extends StatefulWidget {
   const StudentHomeTab({super.key, this.displayName, this.campus});
   final String? displayName;
   final Widget? campus;
+
+  @override
+  State<StudentHomeTab> createState() => _StudentHomeTabState();
+}
+
+class _StudentHomeTabState extends State<StudentHomeTab> {
+  Future<List<Map<String, dynamic>>>? _projectsFuture;
+  SupabaseClient? _loadedClient;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final student = MockStore.instance.currentUser;
+    final scope = StudentSessionScope.maybeOf(context);
+    final client = scope?.client ?? student?['campusClient'];
+    if (_loadedClient != client) {
+      _loadedClient = client;
+      _projectsFuture = client == null
+          ? Future<List<Map<String, dynamic>>>.value(const [])
+          : StudentSupabaseService(client).projects();
+    }
+  }
 
   // 👈 1. Time ke hisaab se Greeting nikalne ka function
   String _getGreeting() {
@@ -29,13 +53,15 @@ class StudentHomeTab extends StatelessWidget {
     final scope = StudentSessionScope.maybeOf(context);
     final client = scope?.client ?? student?['campusClient'];
     final collegeId = student?['collegeId']?.toString();
-    final studentName = (displayName ?? student?['name'] ?? 'Student')
+    final studentName = (widget.displayName ?? student?['name'] ?? 'Student')
         .toString()
         .split(RegExp(r'\s+'))
         .first;
-    final liveProjects = client == null
-        ? Future<List<Map<String, dynamic>>>.value(const [])
-        : StudentSupabaseService(client).projects();
+    final liveProjects =
+        _projectsFuture ??
+        (client == null
+            ? Future<List<Map<String, dynamic>>>.value(const [])
+            : StudentSupabaseService(client).projects());
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -66,9 +92,9 @@ class StudentHomeTab extends StatelessWidget {
             MaterialPageRoute(builder: (_) => FindProjectPage()),
           ),
         ),
-        if (campus != null) ...[
+        if (widget.campus != null) ...[
           const SizedBox(height: 16),
-          StudentSurfaceCard(child: campus!),
+          StudentSurfaceCard(child: widget.campus!),
         ],
         const SizedBox(height: 28),
         const StudentSectionTitle('Events around you'),
@@ -131,7 +157,9 @@ class StudentHomeTab extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => FindProjectPage()),
+          MaterialPageRoute(
+            builder: (_) => ProjectDetailsPage(projectData: project),
+          ),
         ),
         borderRadius: BorderRadius.circular(16),
         child: Row(

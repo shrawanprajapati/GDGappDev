@@ -17,6 +17,8 @@ class _ProjectListPageState extends State<ProjectListPage> {
   late StudentSupabaseService service;
   List<Map<String, dynamic>> projects = const [];
   bool loaded = false;
+  bool loading = false;
+  int _requestId = 0;
   String query = '';
 
   @override
@@ -31,14 +33,24 @@ class _ProjectListPageState extends State<ProjectListPage> {
   }
 
   Future<void> _load() async {
-    final all = await service.projects();
-    final filtered = all.where((item) {
-      final matchesCategory = item['type'] == widget.category;
-      final text = '${item['title']} ${item['postedBy']} ${item['skills']}'
-          .toLowerCase();
-      return matchesCategory && text.contains(query.toLowerCase());
-    }).toList();
-    if (mounted) setState(() => projects = filtered);
+    final requestId = ++_requestId;
+    if (mounted) setState(() => loading = true);
+    try {
+      final all = await service.projects();
+      final filtered = all.where((item) {
+        final matchesCategory = item['type'] == widget.category;
+        final text = '${item['title']} ${item['postedBy']} ${item['skills']}'
+            .toLowerCase();
+        return matchesCategory && text.contains(query.toLowerCase());
+      }).toList();
+      if (mounted && requestId == _requestId) {
+        setState(() => projects = filtered);
+      }
+    } finally {
+      if (mounted && requestId == _requestId) {
+        setState(() => loading = false);
+      }
+    }
   }
 
   @override
@@ -83,6 +95,10 @@ class _ProjectListPageState extends State<ProjectListPage> {
             ),
           ),
           const SizedBox(height: 18),
+          if (loading) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 16),
+          ],
           if (projects.isEmpty)
             const SizedBox(
               height: 260,
@@ -126,7 +142,7 @@ class _ProjectListPageState extends State<ProjectListPage> {
                 ),
                 StudentTag(
                   project['status']?.toString() ?? 'Open',
-                  color: AppColors.accent,
+                  color: _statusColor(project['status']?.toString()),
                 ),
               ],
             ),
@@ -183,4 +199,19 @@ class _ProjectListPageState extends State<ProjectListPage> {
       ),
     ),
   );
+
+  Color _statusColor(String? value) {
+    switch (value?.trim().toLowerCase()) {
+      case 'open':
+        return AppColors.accent;
+      case 'reviewing':
+        return AppColors.primary;
+      case 'closed':
+        return AppColors.textSecondary;
+      case 'in progress':
+        return const Color(0xFF9A7BDE);
+      default:
+        return AppColors.textSecondary;
+    }
+  }
 }

@@ -20,6 +20,9 @@ key.properties
 # Nested Flutter build/tool output
 **/build/
 **/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+android/.kotlin/
 
 # OS files
 .DS_Store

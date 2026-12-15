@@ -10,6 +10,9 @@ class ProjectDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final status = projectData['status']?.toString().trim() ?? '';
+    final canApply =
+        status.toLowerCase() == 'open' || status.toLowerCase() == 'reviewing';
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -74,7 +77,7 @@ class ProjectDetailsPage extends StatelessWidget {
                   'Status',
                   projectData['status'],
                   Icons.circle,
-                  color: AppColors.accent,
+                  color: canApply ? AppColors.accent : AppColors.textSecondary,
                 ),
               ],
             ),
@@ -172,11 +175,38 @@ class ProjectDetailsPage extends StatelessWidget {
 
             SizedBox(height: 40),
 
-            StudentGradientButton(
-              label: 'Apply for this Project',
-              icon: Icons.send_rounded,
-              onPressed: () => _showApplyDialog(context),
-            ),
+            if (canApply)
+              StudentGradientButton(
+                label: 'Apply for this Project',
+                icon: Icons.send_rounded,
+                onPressed: () => _showApplyDialog(context),
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.textSecondary.withValues(alpha: .28),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.lock_outline, color: AppColors.textSecondary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        status.isEmpty || status.toLowerCase() == 'closed'
+                            ? 'Applications are closed for this project.'
+                            : 'Applications are not open for this project yet.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             SizedBox(height: 20),
           ],
         ),

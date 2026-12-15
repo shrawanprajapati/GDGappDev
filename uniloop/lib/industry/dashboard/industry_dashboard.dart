@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
-import '../../core/data/mock_store.dart';
 import '../post_project/post_project_page.dart';
 import '../hiring_pipeline.dart';
 import '../review_applicants.dart';
@@ -15,50 +14,16 @@ class IndustryDashboard extends StatefulWidget {
 
 class _IndustryDashboardState extends State<IndustryDashboard> {
   int _currentIndex = 0;
-  String _companyName = 'Acme Labs';
-  String _industry = 'Technology & Innovation';
-  String _email = 'partnerships@acmelabs.example';
-  String _phone = '+91 98765 43210';
-  String _location = 'Bengaluru, India';
-  String _website = 'www.acmelabs.example';
+  String _companyName = 'Your company';
+  String _industry = 'Add your industry';
+  String _email = 'Not connected';
+  String _phone = 'Not connected';
+  String _location = 'Add your location';
+  String _website = 'Add your website';
 
-  final List<Map<String, dynamic>> _projects = [
-    {
-      'title': 'Campus Mobility Platform',
-      'description':
-          'Build a live shuttle tracking experience for university students.',
-      'skills': ['Flutter', 'Maps', 'Firebase'],
-      'budget': '₹80,000',
-      'timeline': '8 weeks',
-      'applicants': 18,
-      'status': 'Active',
-    },
-    {
-      'title': 'AI Resume Coach',
-      'description':
-          'Create an AI-assisted resume feedback workflow for graduating students.',
-      'skills': ['Python', 'NLP', 'UX Research'],
-      'budget': '₹60,000',
-      'timeline': '6 weeks',
-      'applicants': 11,
-      'status': 'Reviewing',
-    },
-  ];
+  final List<Map<String, dynamic>> _projects = [];
 
-  final List<Map<String, String>> _activities = [
-    {
-      'title': 'New application received',
-      'subtitle': 'Campus Mobility Platform · 12 min ago',
-    },
-    {
-      'title': 'Project moved to reviewing',
-      'subtitle': 'AI Resume Coach · Yesterday',
-    },
-    {
-      'title': 'Shortlisted student replied',
-      'subtitle': 'Priya Sharma · 2 days ago',
-    },
-  ];
+  final List<Map<String, String>> _activities = [];
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +120,10 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
       SizedBox(height: 28),
       _sectionTitle('Recent Activity'),
       SizedBox(height: 12),
-      ..._activities.map((activity) => _activityTile(activity)),
+      if (_activities.isEmpty)
+        _emptyState('No recent activity yet.')
+      else
+        ..._activities.map((activity) => _activityTile(activity)),
       SizedBox(height: 20),
       _sectionTitle('Quick Actions'),
       SizedBox(height: 12),
@@ -191,9 +159,12 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
         style: TextStyle(color: AppColors.textSecondary),
       ),
       SizedBox(height: 18),
-      ..._projects.asMap().entries.map(
-        (entry) => _projectCard(entry.value, entry.key),
-      ),
+      if (_projects.isEmpty)
+        _emptyState('No projects posted yet. Use “Post Project” to begin.')
+      else
+        ..._projects.asMap().entries.map(
+          (entry) => _projectCard(entry.value, entry.key),
+        ),
     ],
   );
 
@@ -261,22 +232,25 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
               ),
             ),
             const SizedBox(height: 12),
-            for (final activity in _activities)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.notifications_none,
-                  color: AppColors.accent,
+            if (_activities.isEmpty)
+              _emptyState('No notifications yet.')
+            else
+              for (final activity in _activities)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.notifications_none,
+                    color: AppColors.accent,
+                  ),
+                  title: Text(
+                    activity['title'] ?? '',
+                    style: TextStyle(color: AppColors.textPrimary),
+                  ),
+                  subtitle: Text(
+                    activity['subtitle'] ?? '',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
-                title: Text(
-                  activity['title'] ?? '',
-                  style: TextStyle(color: AppColors.textPrimary),
-                ),
-                subtitle: Text(
-                  activity['subtitle'] ?? '',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
           ],
         ),
       ),
@@ -574,35 +548,32 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
       final projectWithId = {
         ...project,
         'id': DateTime.now().microsecondsSinceEpoch.toString(),
-        'postedBy': 'Acme Labs',
+        'postedBy': _companyName,
         'domain': 'Industry',
         'status': 'Open',
       };
-      MockStore.instance.addProject(projectWithId);
       setState(() => _projects.insert(0, projectWithId));
     }
   }
 
   void _showApplicants(Map<String, dynamic> project) {
-    final applicants = [
-      {
-        'name': 'Aarav Mehta',
-        'course': 'B.Tech Computer Science',
-        'skills': 'Flutter · Firebase',
-      },
-      {
-        'name': 'Priya Sharma',
-        'course': 'B.Des Interaction Design',
-        'skills': 'UX Research · Figma',
-      },
-      {
-        'name': 'Rohan Iyer',
-        'course': 'B.Tech Information Science',
-        'skills': 'Dart · Maps API',
-      },
-    ];
-    showApplicantReviewSheet(context, applicants, project['title']);
+    showApplicantReviewSheet(context, const [], project['title']);
   }
+
+  Widget _emptyState(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 30),
+    child: Column(
+      children: [
+        Icon(Icons.inbox_outlined, size: 42, color: AppColors.textSecondary),
+        const SizedBox(height: 10),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ApplicantsSheet extends StatefulWidget {

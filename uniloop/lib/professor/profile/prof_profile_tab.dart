@@ -22,7 +22,7 @@ class ProfProfileTab extends StatelessWidget {
                 ),
                 SizedBox(height: 16),
                 Text(
-                  'Dr. A. Sharma',
+                  'Professor profile',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 24,
@@ -31,7 +31,7 @@ class ProfProfileTab extends StatelessWidget {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Associate Professor • CSE Dept',
+                  'Add your department and faculty details',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 14,
@@ -77,15 +77,8 @@ class ProfProfileTab extends StatelessWidget {
             ),
           ),
           SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _buildChip('Artificial Intelligence'),
-              _buildChip('Machine Learning'),
-              _buildChip('Data Science'),
-            ],
-          ),
+          Wrap(spacing: 10, runSpacing: 10, children: const []),
+          _emptySectionText('No research areas added yet.'),
           SizedBox(height: 30),
 
           Text(
@@ -97,60 +90,14 @@ class ProfProfileTab extends StatelessWidget {
             ),
           ),
           SizedBox(height: 12),
-          _buildPublicationCard(
-            'Deep Learning for Medical Imaging',
-            'IEEE Transactions • 2023',
-          ),
-          _buildPublicationCard(
-            'Natural Language Processing in Education',
-            'ACM Journal • 2022',
-          ),
+          _emptySectionText('No publications added yet.'),
         ],
       ),
     );
   }
 
-  Widget _buildChip(String label) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: AppColors.primary, fontSize: 13),
-      ),
-    );
-  }
-
-  Widget _buildPublicationCard(String title, String journal) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 4),
-          Text(
-            journal,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _emptySectionText(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Text(message, style: TextStyle(color: AppColors.textSecondary)),
+  );
 }

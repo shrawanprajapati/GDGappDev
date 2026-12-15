@@ -38,8 +38,9 @@ class MockStore extends ChangeNotifier {
     if (_instance.currentUserId == id) _instance = MockStore._();
   }
 
-  // 👈 Logged in user ki ID (Abhi ke liye default student-1 rakhi hai)
-  String? currentUserId = 'student-1';
+  // A local session is created only after a demo user or a connected account
+  // explicitly enters the student area. There is no pre-seeded user.
+  String? currentUserId;
 
   // 👈 Getter: Jo bhi logged in hai, uska data fetch karega
   Map<String, dynamic>? get currentUser {
@@ -51,129 +52,9 @@ class MockStore extends ChangeNotifier {
     }
   }
 
-  final users = <Map<String, dynamic>>[
-    {
-      'id': 'student-1',
-      'name': 'Shrawan Prajapati',
-      'email': 'student@loop.edu',
-      'role': 'Student',
-      'skills': ['Flutter', 'Dart', 'UI/UX'],
-      'bio': 'B.Tech CSE • 2nd Year • IIT Indore',
-      'about':
-          'Passionate CSE undergrad with a knack for building scalable mobile apps. Always open to collaborating on impactful tech projects.',
-      'github': 'github.com/shrawan',
-      'linkedin': 'linkedin.com/in/shrawan',
-      'clubs': ['Programming Club', 'SnT Council'],
-      'interests': ['Internship (Summer 2025)', 'Open Source Projects'],
-      'projects': [
-        {
-          'title': 'UniLoop App',
-          'desc': 'A university super app ecosystem.',
-          'tech': 'Flutter, Dart',
-        },
-        {
-          'title': 'AI Chatbot',
-          'desc': 'NLP based college assistant.',
-          'tech': 'Python, OpenAI',
-        },
-      ],
-      'achievements': [
-        'Winner - Smart India Hackathon 2023',
-        'Top 10 in Inter-College Coding Contest',
-      ],
-      'resumeName': 'Shrawan_Resume.pdf',
-    },
-    {
-      'id': 'student-2',
-      'name': 'Priya Sharma',
-      'email': 'priya@loop.edu',
-      'role': 'Student',
-      'skills': ['Figma', 'Research'],
-      'bio': 'B.Tech ECE • 3rd Year',
-      'about': 'UI/UX enthusiast and researcher.',
-      'github': '',
-      'linkedin': '',
-      'clubs': ['Cultural Club'],
-      'interests': ['UI Design'],
-      'projects': [],
-      'achievements': [],
-      'resumeName': 'Priya_Resume.pdf',
-    },
-    {
-      'id': 'club-1',
-      'name': 'GDG Technical Club',
-      'email': 'club@loop.edu',
-      'role': 'Club',
-      'skills': ['Events', 'Technology'],
-    },
-    {
-      'id': 'prof-1',
-      'name': 'Dr. A. Sharma',
-      'email': 'prof@loop.edu',
-      'role': 'Professor',
-      'skills': ['AI', 'Research'],
-    },
-    {
-      'id': 'alumni-1',
-      'name': 'Ananya Verma',
-      'email': 'alumni@loop.edu',
-      'role': 'Alumni',
-      'skills': ['Product', 'Mentorship'],
-    },
-    {
-      'id': 'company-1',
-      'name': 'Acme Labs',
-      'email': 'industry@company.com',
-      'role': 'Industry',
-      'skills': ['Mobile', 'AI'],
-    },
-    {
-      'id': 'admin-1',
-      'name': 'UniLoop Admin',
-      'email': 'admin@loop.edu',
-      'role': 'Admin',
-      'skills': [],
-    },
-  ];
-
-  final projects = <Map<String, dynamic>>[
-    {
-      'id': 'project-1',
-      'title': 'Campus Mobility Platform',
-      'postedBy': 'Acme Labs',
-      'status': 'Open',
-      'domain': 'Mobile',
-      'skills': ['Flutter', 'Maps'],
-      'budget': '₹80,000',
-    },
-    {
-      'id': 'project-2',
-      'title': 'AI Resume Coach',
-      'postedBy': 'Dr. A. Sharma',
-      'status': 'In Progress',
-      'domain': 'AI',
-      'skills': ['Python', 'NLP'],
-      'budget': 'Academic Credit',
-    },
-    {
-      'id': 'project-3',
-      'title': 'GDG Portfolio Challenge',
-      'postedBy': 'GDG Technical Club',
-      'status': 'Closed',
-      'domain': 'Web',
-      'skills': ['React', 'Design'],
-      'budget': 'Induction Task',
-    },
-  ];
-
-  final teams = <Map<String, dynamic>>[
-    {
-      'id': 'team-1',
-      'name': 'Vishwakarma Award Team',
-      'members': ['student-1', 'student-2'],
-      'skills': ['Flutter', 'Dart', 'UI/UX'],
-    },
-  ];
+  final users = <Map<String, dynamic>>[];
+  final projects = <Map<String, dynamic>>[];
+  final teams = <Map<String, dynamic>>[];
 
   final applications = <Map<String, dynamic>>[];
   final tasks = <Map<String, dynamic>>[];

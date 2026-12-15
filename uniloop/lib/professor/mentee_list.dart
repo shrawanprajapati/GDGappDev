@@ -8,18 +8,7 @@ class MenteeListPage extends StatefulWidget {
 }
 
 class _MenteeListPageState extends State<MenteeListPage> {
-  final mentees = <Map<String, String>>[
-    {
-      'name': 'Shrawan Prajapati',
-      'course': 'CSE · 2nd Year',
-      'progress': 'ML research proposal · 70%',
-    },
-    {
-      'name': 'Nisha Verma',
-      'course': 'ECE · 3rd Year',
-      'progress': 'Higher studies plan · 45%',
-    },
-  ];
+  final mentees = <Map<String, String>>[];
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,

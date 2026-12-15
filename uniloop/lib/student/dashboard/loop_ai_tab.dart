@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../core/data/mock_store.dart';
 import '../student_ui.dart';
 
 class LoopAiTab extends StatelessWidget {
@@ -51,75 +50,24 @@ class LoopAiTab extends StatelessWidget {
               ),
             ),
 
-            // Chat Area (Dummy)
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                children: [
-                  _buildBotMessage(
-                    "Hi ${(MockStore.instance.currentUser?['name'] ?? 'there').toString().split(' ').first}! I'm Loop AI. How can I help you today? You can ask me about projects, clubs, or your schedule.",
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    'Ask Loop AI about your campus once the assistant is connected.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 15,
+                    ),
                   ),
-                  _buildUserMessage("Find me a project related to Flutter."),
-                  _buildBotMessage(
-                    "I found 2 Flutter projects matching your skills:\n1. Campus Navigation App (TechCorp)\n2. College Event Website (Gymkhana)\n\nWould you like to see the details?",
-                  ),
-                ],
+                ),
               ),
             ),
 
             const LoopAiComposer(),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBotMessage(String text) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 16),
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
-            bottomRight: Radius.circular(16),
-            bottomLeft: Radius.circular(0),
-          ),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserMessage(String text) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 16),
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
-            bottomRight: Radius.circular(0),
-            bottomLeft: Radius.circular(16),
-          ),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
         ),
       ),
     );
@@ -148,10 +96,11 @@ class _LoopAiComposerState extends State<LoopAiComposer> {
     _controller.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Loop AI is a frontend preview using campus demo data.'),
+        content: Text(
+          'Loop AI is not connected yet. Your message was not sent.',
+        ),
       ),
     );
-    setState(() {});
   }
 
   @override

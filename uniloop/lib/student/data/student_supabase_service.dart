@@ -83,23 +83,7 @@ class StudentSupabaseService {
   }
 
   Future<List<Map<String, dynamic>>> reminders() async {
-    final fallback = [
-      {
-        'title': 'Submit workspace milestone',
-        'detail': 'Campus Mobility Platform',
-        'date': 'Today · 8:00 PM',
-        'done': false,
-        'kind': 'Project',
-      },
-      {
-        'title': 'Complete GDG application form',
-        'detail': 'Technical Club induction',
-        'date': 'Tomorrow · 11:59 PM',
-        'done': false,
-        'kind': 'Form',
-      },
-    ];
-    if (!isLive) return [...fallback, ...MockStore.instance.reminders];
+    if (!isLive) return [...MockStore.instance.reminders];
     try {
       final rows = await client!
           .from('student_reminders')
@@ -147,12 +131,7 @@ class StudentSupabaseService {
   }
 
   Future<List<Map<String, dynamic>>> opportunities({String? kind}) async {
-    final fallback = _fallbackOpportunities();
-    if (!isLive) {
-      return kind == null
-          ? fallback
-          : fallback.where((item) => item['kind'] == kind).toList();
-    }
+    if (!isLive) return const [];
     try {
       final rows = kind == null
           ? await client!
@@ -242,6 +221,7 @@ class StudentSupabaseService {
         'project': projectName,
         'members': [userId],
         'skills': skills,
+        'created_by': userId,
       });
       return;
     }
@@ -400,49 +380,6 @@ class StudentSupabaseService {
   ];
 
   List<Map<String, dynamic>> _fallbackEvents() => const [];
-
-  List<Map<String, dynamic>> _fallbackOpportunities() => [
-    {
-      'id': 'summer-internship',
-      'kind': 'Internship',
-      'title': 'Summer Software Internship',
-      'organization': 'Acme Labs',
-      'description':
-          'Build products with a university-facing engineering team.',
-      'apply_link': '',
-      'deadline': null,
-    },
-    {
-      'id': 'merit-scholarship',
-      'kind': 'Scholarship',
-      'title': 'Institute Merit Scholarship',
-      'organization': 'IIT Indore',
-      'description':
-          'Support for students with strong academic and community impact.',
-      'apply_link': '',
-      'deadline': null,
-    },
-    {
-      'id': 'alumni-talk-product',
-      'kind': 'Alumni talk',
-      'title': 'From Campus to Product',
-      'organization': 'UniLoop Alumni Network',
-      'description':
-          'A practical conversation about early-career product building.',
-      'apply_link': '',
-      'deadline': null,
-    },
-    {
-      'id': 'campus-companies',
-      'kind': 'Company',
-      'title': 'Campus hiring partners',
-      'organization': 'UniLoop Career Network',
-      'description':
-          'Explore companies that build with and hire from campus talent.',
-      'apply_link': '',
-      'deadline': null,
-    },
-  ];
 
   Map<String, dynamic> _project(Map<String, dynamic> row) => {
     ...row,

@@ -8,36 +8,7 @@ class MyProjectsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dummy Projects jisme student part hai
-    final myProjects = [
-      {
-        'title': 'GDG Recruitment Task: Build a Portfolio',
-        'role': 'Team Member',
-        'status': 'In Progress',
-        'progress': 0.6, // 60% done
-        'deadline': '2 Days Left',
-        'color': Colors.deepPurpleAccent,
-        'teamSize': 4,
-      },
-      {
-        'title': 'Campus Navigation App',
-        'role': 'Flutter Developer',
-        'status': 'Review Pending',
-        'progress': 0.9, // 90% done
-        'deadline': 'Completed',
-        'color': AppColors.accent,
-        'teamSize': 3,
-      },
-      {
-        'title': 'AI Chatbot for Students',
-        'role': 'AI Engineer',
-        'status': 'Rejected', // Example of rejected application
-        'progress': 0.0,
-        'deadline': '-',
-        'color': Colors.grey,
-        'teamSize': 0,
-      },
-    ];
+    final myProjects = const <Map<String, dynamic>>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -65,7 +36,13 @@ class MyProjectsPage extends StatelessWidget {
             icon: Icons.track_changes_outlined,
           ),
           SizedBox(height: 22),
-          ...myProjects.map((project) => _buildProjectCard(context, project)),
+          if (myProjects.isEmpty)
+            const StudentEmptyState(
+              title: 'You have not joined a project yet.',
+              icon: Icons.work_off_outlined,
+            )
+          else
+            ...myProjects.map((project) => _buildProjectCard(context, project)),
         ],
       ),
     );

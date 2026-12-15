@@ -9,17 +9,8 @@ class AlumniDashboard extends StatefulWidget {
 
 class _AlumniDashboardState extends State<AlumniDashboard> {
   int tab = 0;
-  final jobs = <Map<String, String>>[
-    {
-      'title': 'Product Design Intern',
-      'company': 'Acme Labs',
-      'link': 'https://acme.example/jobs',
-    },
-  ];
-  final mentees = <Map<String, String>>[
-    {'name': 'Riya Kapoor', 'course': 'Computer Science · Final Year'},
-    {'name': 'Kabir Singh', 'course': 'Information Systems · Third Year'},
-  ];
+  final jobs = <Map<String, String>>[];
+  final mentees = <Map<String, String>>[];
   final decisions = <String, String>{};
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -100,21 +91,24 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
         ],
       ),
       SizedBox(height: 24),
-      ...jobs.map(
-        (job) => Card(
-          color: AppColors.surface,
-          child: ListTile(
-            title: Text(
-              job['title']!,
-              style: TextStyle(color: AppColors.textPrimary),
-            ),
-            subtitle: Text(
-              job['company']!,
-              style: TextStyle(color: AppColors.textSecondary),
+      if (jobs.isEmpty)
+        _emptyState('No opportunities have been posted yet.')
+      else
+        ...jobs.map(
+          (job) => Card(
+            color: AppColors.surface,
+            child: ListTile(
+              title: Text(
+                job['title']!,
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              subtitle: Text(
+                job['company']!,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
           ),
         ),
-      ),
     ],
   );
   Widget _mentees() => ListView(
@@ -125,34 +119,38 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
         style: TextStyle(color: AppColors.textSecondary),
       ),
       SizedBox(height: 16),
-      ...mentees.map(
-        (mentee) => Card(
-          color: AppColors.surface,
-          child: ListTile(
-            title: Text(
-              mentee['name']!,
-              style: TextStyle(color: AppColors.textPrimary),
-            ),
-            subtitle: Text(
-              mentee['course']!,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            trailing: decisions[mentee['name']] == null
-                ? TextButton(
-                    onPressed: () =>
-                        setState(() => decisions[mentee['name']!] = 'Accepted'),
-                    child: Text(
-                      'Accept',
+      if (mentees.isEmpty)
+        _emptyState('No mentorship requests are available yet.')
+      else
+        ...mentees.map(
+          (mentee) => Card(
+            color: AppColors.surface,
+            child: ListTile(
+              title: Text(
+                mentee['name']!,
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              subtitle: Text(
+                mentee['course']!,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              trailing: decisions[mentee['name']] == null
+                  ? TextButton(
+                      onPressed: () => setState(
+                        () => decisions[mentee['name']!] = 'Accepted',
+                      ),
+                      child: Text(
+                        'Accept',
+                        style: TextStyle(color: AppColors.accent),
+                      ),
+                    )
+                  : Text(
+                      decisions[mentee['name']]!,
                       style: TextStyle(color: AppColors.accent),
                     ),
-                  )
-                : Text(
-                    decisions[mentee['name']]!,
-                    style: TextStyle(color: AppColors.accent),
-                  ),
+            ),
           ),
         ),
-      ),
     ],
   );
   Widget _form() => _JobForm(
@@ -178,7 +176,7 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
       SizedBox(height: 14),
       Center(
         child: Text(
-          'Ananya Verma',
+          'Alumni profile',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 22,
@@ -188,7 +186,7 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
       ),
       Center(
         child: Text(
-          'Product Manager · Acme Labs',
+          'Add your professional details to get started.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
       ),
@@ -197,7 +195,7 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
         leading: Icon(Icons.email_outlined, color: AppColors.accent),
         title: Text('Email', style: TextStyle(color: AppColors.textSecondary)),
         subtitle: Text(
-          'alumni@loop.edu',
+          'Not connected',
           style: TextStyle(color: AppColors.textPrimary),
         ),
       ),
@@ -208,7 +206,7 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
           style: TextStyle(color: AppColors.textSecondary),
         ),
         subtitle: Text(
-          'UniLoop University · CSE 2022',
+          'Add your graduation details',
           style: TextStyle(color: AppColors.textPrimary),
         ),
       ),
@@ -236,6 +234,21 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
           Text(label, style: TextStyle(color: AppColors.textSecondary)),
         ],
       ),
+    ),
+  );
+
+  Widget _emptyState(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 42),
+    child: Column(
+      children: [
+        Icon(Icons.inbox_outlined, size: 44, color: AppColors.textSecondary),
+        const SizedBox(height: 12),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      ],
     ),
   );
 }

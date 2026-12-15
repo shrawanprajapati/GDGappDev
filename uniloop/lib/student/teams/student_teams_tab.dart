@@ -16,45 +16,7 @@ class StudentTeamsTab extends StatefulWidget {
 class _StudentTeamsTabState extends State<StudentTeamsTab> {
   late StudentSupabaseService service;
   bool loaded = false;
-  // Student ki profile (Dummy data - backend aane par dynamic hoga)
-  final List<String> studentSkills = ['Flutter', 'Dart', 'UI/UX Design'];
-  final String studentDept = 'CSE';
-  final String studentYear = '2nd Year';
-
-  List<Map<String, dynamic>> allTeams = [
-    {
-      'name': 'Hackathon Squad',
-      'project': 'Smart India Hackathon',
-      'members': '2/4',
-      'skills': ['Python', 'Machine Learning', 'Flutter'],
-      'dept': 'CSE',
-      'year': '3rd Year',
-    },
-    {
-      'name': 'Design Innovators',
-      'project': 'Vishwakarma Award',
-      'members': '3/4',
-      'skills': ['Figma', 'UI/UX Design', 'Flutter'],
-      'dept': 'Any',
-      'year': '2nd Year',
-    },
-    {
-      'name': 'Robo Warriors',
-      'project': 'Robotics Competition',
-      'members': '1/4',
-      'skills': ['C++', 'Arduino', 'Hardware'],
-      'dept': 'Mech',
-      'year': '4th Year',
-    },
-    {
-      'name': 'FullStack Ninjas',
-      'project': 'College Portal',
-      'members': '2/4',
-      'skills': ['React', 'Node.js', 'MongoDB'],
-      'dept': 'CSE',
-      'year': '3rd Year',
-    },
-  ];
+  List<Map<String, dynamic>> allTeams = [];
 
   @override
   void didChangeDependencies() {
@@ -69,13 +31,35 @@ class _StudentTeamsTabState extends State<StudentTeamsTab> {
 
   Future<void> _loadTeams() async {
     final teams = await service.teams();
-    if (mounted && teams.isNotEmpty) setState(() => allTeams = teams);
+    if (mounted) setState(() => allTeams = teams);
+  }
+
+  List<String> get studentSkills => List<String>.from(
+    MockStore.instance.currentUser?['skills'] ?? const <String>[],
+  );
+
+  String get studentDept =>
+      MockStore.instance.currentUser?['branch']?.toString() ??
+      'Department not added';
+
+  String get studentYear =>
+      MockStore.instance.currentUser?['batch']?.toString() ?? 'Year not added';
+
+  Map<String, dynamic>? _myTeam() {
+    final id = service.userId;
+    for (final team in allTeams) {
+      if (team['created_by'] == id) return team;
+      final members = team['members'];
+      if (id != null && members is List && members.contains(id)) return team;
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final myTeam = _myTeam();
     final recommendedTeams = allTeams.where((team) {
-      final skills = List<String>.from(team['skills']);
+      final skills = List<String>.from(team['skills'] ?? const <String>[]);
       return skills.any((skill) => studentSkills.contains(skill));
     }).toList();
 
@@ -150,91 +134,7 @@ class _StudentTeamsTabState extends State<StudentTeamsTab> {
           ),
           SizedBox(height: 12),
 
-          Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Vishwakarma Award Team',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        TextButton.icon(
-                          onPressed: _showInviteDialog,
-                          icon: Icon(Icons.person_add_alt_1, size: 16),
-                          label: Text('Invite'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.accent,
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            color: AppColors.textSecondary,
-                            size: 20,
-                          ),
-                          onPressed: _confirmRemoveTeam,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Status: 3/4 Members • You are Leader',
-                  style: TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 12),
-                Row(
-                  children: [
-                    _buildTag(studentDept),
-                    SizedBox(width: 8),
-                    _buildTag(studentYear),
-                  ],
-                ),
-                SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => TeamProfilePage(
-                          team: allTeams.isEmpty ? null : allTeams.first,
-                        ),
-                      ),
-                    ),
-                    icon: Icon(Icons.groups_outlined),
-                    label: Text('View Team Profile'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.accent,
-                      side: BorderSide(color: AppColors.accent),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          if (myTeam == null) _emptyTeamState() else _myTeamCard(myTeam),
 
           SizedBox(height: 30),
 
@@ -303,7 +203,99 @@ class _StudentTeamsTabState extends State<StudentTeamsTab> {
     return text.contains('Member') ? text : '$text Members';
   }
 
-  void _showInviteDialog() {
+  Widget _emptyTeamState() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      children: [
+        Icon(Icons.groups_outlined, size: 42, color: AppColors.textSecondary),
+        const SizedBox(height: 10),
+        Text(
+          'You are not part of a team yet.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+
+  Widget _myTeamCard(Map<String, dynamic> team) {
+    final teamId = team['id']?.toString();
+    final teamName = team['name']?.toString() ?? 'My team';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  teamName,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (teamId != null)
+                TextButton.icon(
+                  onPressed: () => _showInviteDialog(teamId, teamName),
+                  icon: const Icon(Icons.person_add_alt_1, size: 16),
+                  label: const Text('Invite'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${_memberLabel(team['members'])} · Team owner',
+            style: TextStyle(
+              color: AppColors.accent,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [_buildTag(studentDept), _buildTag(studentYear)],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => TeamProfilePage(team: team)),
+              ),
+              icon: const Icon(Icons.groups_outlined),
+              label: const Text('View Team Profile'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accent,
+                side: BorderSide(color: AppColors.accent),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInviteDialog(String teamId, String teamName) {
     final controller = TextEditingController();
     showDialog(
       context: context,
@@ -334,27 +326,16 @@ class _StudentTeamsTabState extends State<StudentTeamsTab> {
               if (controller.text.trim().isEmpty) return;
               try {
                 await service.inviteToTeam(
-                  teamId: 'team-1',
+                  teamId: teamId,
                   email: controller.text.trim(),
                 );
-                if (!service.isLive) {
-                  final invited = MockStore.instance.users.firstWhere(
-                    (user) => user['email'] == controller.text.trim(),
-                    orElse: () => {'id': 'student-2'},
-                  );
-                  MockStore.instance.addNotification(
-                    userId: invited['id'],
-                    type: 'Teams',
-                    text:
-                        'You have been invited to join Vishwakarma Award Team.',
-                    route: '/student-dashboard',
-                  );
-                }
                 if (!mounted || !dialogContext.mounted) return;
                 Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Invite sent to ${controller.text.trim()}'),
+                    content: Text(
+                      'Invite sent to ${controller.text.trim()} for $teamName',
+                    ),
                   ),
                 );
               } catch (_) {
@@ -376,41 +357,6 @@ class _StudentTeamsTabState extends State<StudentTeamsTab> {
         ],
       ),
     ).whenComplete(controller.dispose);
-  }
-
-  Future<void> _confirmRemoveTeam() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'Leave this team?',
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        content: Text(
-          'You will lose access to the team workspace until you are invited again.',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep team'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Leave'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Leave-team request recorded. Team membership sync is ready.',
-        ),
-      ),
-    );
   }
 
   Widget _buildTeamDiscoverCard({

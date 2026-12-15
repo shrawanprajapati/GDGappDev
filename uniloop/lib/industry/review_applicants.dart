@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
-import '../core/data/mock_store.dart';
 
 Future<void> showApplicantReviewSheet(
   BuildContext context,
@@ -23,7 +22,10 @@ class _ApplicantReviewSheet extends StatefulWidget {
   final String projectTitle;
   final List<Map<String, String>> applicants;
 
-  const _ApplicantReviewSheet({required this.projectTitle, required this.applicants});
+  const _ApplicantReviewSheet({
+    required this.projectTitle,
+    required this.applicants,
+  });
 
   @override
   State<_ApplicantReviewSheet> createState() => _ApplicantReviewSheetState();
@@ -48,7 +50,29 @@ class _ApplicantReviewSheetState extends State<_ApplicantReviewSheet> {
             ),
           ),
           SizedBox(height: 10),
-          ...widget.applicants.map(_applicant),
+          if (widget.applicants.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.people_outline,
+                      size: 44,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No applications have been received yet.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ...widget.applicants.map(_applicant),
         ],
       ),
     ),
@@ -114,16 +138,6 @@ class _ApplicantReviewSheetState extends State<_ApplicantReviewSheet> {
       child: OutlinedButton(
         onPressed: () {
           setState(() => decisions[name] = label);
-          final user = MockStore.instance.users.firstWhere(
-            (item) => item['name'] == name,
-            orElse: () => {'id': 'student-1'},
-          );
-          MockStore.instance.addNotification(
-            userId: user['id'],
-            type: 'Projects',
-            text: 'Your application was $label.',
-            route: '/student-dashboard',
-          );
         },
         style: OutlinedButton.styleFrom(
           foregroundColor: color,

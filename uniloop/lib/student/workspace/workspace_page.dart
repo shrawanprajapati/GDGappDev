@@ -28,48 +28,8 @@ class _WorkspacePageState extends State<WorkspacePage>
     );
   }
 
-  // Dummy Tasks
-  final List<Map<String, dynamic>> tasks = [
-    {
-      'title': 'Design Landing Page UI',
-      'assignedTo': 'You',
-      'status': 'Done',
-      'due': 'Today',
-    },
-    {
-      'title': 'Setup Flutter Project',
-      'assignedTo': 'Rahul',
-      'status': 'Done',
-      'due': 'Yesterday',
-    },
-    {
-      'title': 'Integrate Google Maps API',
-      'assignedTo': 'You',
-      'status': 'In Progress',
-      'due': 'Tomorrow',
-    },
-    {
-      'title': 'Write Documentation',
-      'assignedTo': 'Amit',
-      'status': 'Pending',
-      'due': '25 Oct',
-    },
-  ];
-
-  // Dummy Milestones
-  final List<Map<String, dynamic>> milestones = [
-    {
-      'title': 'UI/UX Prototype Submission',
-      'status': 'Approved',
-      'feedback': 'Great design, loved the dark theme!',
-    },
-    {
-      'title': 'MVP Development',
-      'status': 'Pending Review',
-      'feedback': 'Submitted on time.',
-    },
-    {'title': 'Final Deployment', 'status': 'Upcoming', 'feedback': ''},
-  ];
+  final List<Map<String, dynamic>> tasks = [];
+  final List<Map<String, dynamic>> milestones = [];
 
   @override
   void initState() {
@@ -190,17 +150,7 @@ class _WorkspacePageState extends State<WorkspacePage>
                   ),
                 ),
                 SizedBox(height: 12),
-                Row(
-                  children: [
-                    _buildAvatar('You', AppColors.primary),
-                    SizedBox(width: 12),
-                    _buildAvatar('Rahul', Colors.blueAccent),
-                    SizedBox(width: 12),
-                    _buildAvatar('Amit', Colors.orangeAccent),
-                    SizedBox(width: 12),
-                    _buildAvatar('Priya', Colors.pinkAccent),
-                  ],
-                ),
+                _buildEmptyMessage('No team members added yet.'),
 
                 SizedBox(height: 30),
 
@@ -225,7 +175,10 @@ class _WorkspacePageState extends State<WorkspacePage>
                     ),
                   ],
                 ),
-                ...tasks.map((task) => _buildTaskCard(task)),
+                if (tasks.isEmpty)
+                  _buildEmptyMessage('No tasks created for this workspace yet.')
+                else
+                  ...tasks.map((task) => _buildTaskCard(task)),
               ],
             ),
           ),
@@ -233,8 +186,11 @@ class _WorkspacePageState extends State<WorkspacePage>
           // --- TAB 2: MILESTONES ---
           ListView.builder(
             padding: EdgeInsets.all(20.0),
-            itemCount: milestones.length,
+            itemCount: milestones.isEmpty ? 1 : milestones.length,
             itemBuilder: (context, index) {
+              if (milestones.isEmpty) {
+                return _buildEmptyMessage('No milestones submitted yet.');
+              }
               final milestone = milestones[index];
               return _buildMilestoneCard(context, milestone);
             },
@@ -266,25 +222,19 @@ class _WorkspacePageState extends State<WorkspacePage>
     );
   }
 
-  Widget _buildAvatar(String name, Color color) {
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: color.withValues(alpha: 0.2),
-          child: Text(
-            name[0],
-            style: TextStyle(color: color, fontWeight: FontWeight.bold),
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          name,
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-        ),
-      ],
-    );
-  }
+  Widget _buildEmptyMessage(String message) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: AppColors.textSecondary),
+    ),
+  );
 
   Widget _buildTaskCard(Map<String, dynamic> task) {
     Color statusColor;
@@ -595,7 +545,7 @@ class _WorkspacePageState extends State<WorkspacePage>
                   labelText: 'Assign To',
                   labelStyle: TextStyle(color: AppColors.textSecondary),
                 ),
-                items: ['You', 'Rahul', 'Amit', 'Priya']
+                items: ['You']
                     .map(
                       (name) =>
                           DropdownMenuItem(value: name, child: Text(name)),
@@ -848,23 +798,7 @@ class _DiscussionSheet extends StatefulWidget {
 
 class _DiscussionSheetState extends State<_DiscussionSheet> {
   final controller = TextEditingController();
-  final messages = <Map<String, dynamic>>[
-    {
-      'sender': 'Rahul',
-      'text': 'Hey team, I finished the Flutter project setup.',
-      'mine': false,
-    },
-    {
-      'sender': 'You',
-      'text': 'Great! I am working on the Google Maps API now.',
-      'mine': true,
-    },
-    {
-      'sender': 'Priya',
-      'text': 'Let me know if you need help with the UI design.',
-      'mine': false,
-    },
-  ];
+  final messages = <Map<String, dynamic>>[];
 
   @override
   void dispose() {
@@ -906,19 +840,26 @@ class _DiscussionSheetState extends State<_DiscussionSheet> {
             height: 1,
           ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(20),
-              itemCount: messages.length,
-              itemBuilder: (_, index) {
-                final message = messages[index];
-                final mine = message['mine'] == true;
-                return _chatMessage(
-                  '${message['sender']}',
-                  '${message['text']}',
-                  mine,
-                );
-              },
-            ),
+            child: messages.isEmpty
+                ? Center(
+                    child: Text(
+                      'No messages yet. Start the discussion.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: messages.length,
+                    itemBuilder: (_, index) {
+                      final message = messages[index];
+                      final mine = message['mine'] == true;
+                      return _chatMessage(
+                        '${message['sender']}',
+                        '${message['text']}',
+                        mine,
+                      );
+                    },
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),

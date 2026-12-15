@@ -8,41 +8,7 @@ class AlumniListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dummy Alumni Data
-    final alumniList = [
-      {
-        'name': 'Rahul Sharma',
-        'company': 'Google',
-        'role': 'SDE-2',
-        'batch': 'B.Tech CSE • 2019',
-        'domain': 'Software Engineering',
-        'image': 'https://i.pravatar.cc/150?img=11',
-      },
-      {
-        'name': 'Priya Singh',
-        'company': 'Microsoft',
-        'role': 'Product Manager',
-        'batch': 'B.Tech IT • 2020',
-        'domain': 'Product Management',
-        'image': 'https://i.pravatar.cc/150?img=5',
-      },
-      {
-        'name': 'Amit Patel',
-        'company': 'Goldman Sachs',
-        'role': 'Quant Analyst',
-        'batch': 'B.Tech Mech • 2018',
-        'domain': 'Finance & Analytics',
-        'image': 'https://i.pravatar.cc/150?img=3',
-      },
-      {
-        'name': 'Sneha Reddy',
-        'company': 'Amazon',
-        'role': 'Data Scientist',
-        'batch': 'B.Tech ECE • 2021',
-        'domain': 'Data Science',
-        'image': 'https://i.pravatar.cc/150?img=9',
-      },
-    ];
+    final alumniList = const <Map<String, dynamic>>[];
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -100,14 +66,19 @@ class AlumniListPage extends StatelessWidget {
 
           // Alumni List
           Expanded(
-            child: ListView.builder(
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              itemCount: alumniList.length,
-              itemBuilder: (context, index) {
-                final alumni = alumniList[index];
-                return _buildAlumniCard(context, alumni);
-              },
-            ),
+            child: alumniList.isEmpty
+                ? const StudentEmptyState(
+                    title: 'No alumni profiles are available yet.',
+                    icon: Icons.people_outline,
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    itemCount: alumniList.length,
+                    itemBuilder: (context, index) {
+                      final alumni = alumniList[index];
+                      return _buildAlumniCard(context, alumni);
+                    },
+                  ),
           ),
         ],
       ),

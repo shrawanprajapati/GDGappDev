@@ -12,7 +12,7 @@ class ProfHomeTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Welcome, Dr. Sharma',
+            'Welcome, Professor',
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 24,
@@ -21,7 +21,7 @@ class ProfHomeTab extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'Department of Computer Science',
+            'Complete your faculty profile to personalize this space.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           SizedBox(height: 30),
@@ -29,74 +29,44 @@ class ProfHomeTab extends StatelessWidget {
           // Stats
           Row(
             children: [
-              _buildStatCard('Active Projects', '2', AppColors.primary),
+              _buildStatCard('Active Projects', '0', AppColors.primary),
               SizedBox(width: 12),
-              _buildStatCard('Mentees', '5', AppColors.accent),
+              _buildStatCard('Mentees', '0', AppColors.accent),
             ],
           ),
           SizedBox(height: 30),
 
-          // Mentorship Requests
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Mentorship Requests',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              TextButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  backgroundColor: AppColors.surface,
-                  builder: (_) => ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      Text(
-                        'All mentorship requests',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 12),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('Shrawan Prajapati'),
-                        subtitle: Text('ML research · CSE · 2nd Year'),
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('Priya Singh'),
-                        subtitle: Text('Higher studies · ECE · 3rd Year'),
-                      ),
-                    ],
-                  ),
-                ),
-                child: Text(
-                  'View All',
-                  style: TextStyle(color: AppColors.accent),
-                ),
-              ),
-            ],
+          Text(
+            'Mentorship Requests',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          SizedBox(height: 10),
-          _buildRequestCard(
-            context,
-            'Shrawan Prajapati',
-            'Needs guidance on ML Research',
-            'CSE • 2nd Year',
-          ),
-          _buildRequestCard(
-            context,
-            'Priya Singh',
-            'Guidance for higher studies',
-            'ECE • 3rd Year',
+          SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.school_outlined,
+                  size: 42,
+                  color: AppColors.textSecondary,
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'No mentorship requests yet.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -129,90 +99,6 @@ class ProfHomeTab extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildRequestCard(
-    BuildContext context,
-    String name,
-    String request,
-    String year,
-  ) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                name,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                year,
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-              ),
-            ],
-          ),
-          SizedBox(height: 6),
-          Text(
-            request,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Mentorship request declined for $name.'),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.redAccent),
-                  ),
-                  child: Text(
-                    'Decline',
-                    style: TextStyle(color: Colors.redAccent),
-                  ),
-                ),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Mentorship request accepted for $name.'),
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                  ),
-                  child: Text(
-                    'Accept',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

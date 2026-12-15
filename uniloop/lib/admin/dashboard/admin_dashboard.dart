@@ -10,23 +10,10 @@ class AdminDashboard extends StatefulWidget {
 
 class _AdminDashboardState extends State<AdminDashboard> {
   int tab = 0;
-  final users = <Map<String, dynamic>>[
-    {'name': 'Aarav Mehta', 'type': 'Student', 'banned': false},
-    {'name': 'Tech Innovators Club', 'type': 'Club', 'banned': false},
-    {'name': 'Dr. Maya Rao', 'type': 'Professor', 'banned': false},
-  ];
-  final flags = <Map<String, String>>[
-    {
-      'title': 'AI Resume Coach',
-      'type': 'Project',
-      'reason': 'Duplicate content reported',
-    },
-    {
-      'title': 'Freshers Mixer 2026',
-      'type': 'Event',
-      'reason': 'Incorrect venue information',
-    },
-  ];
+  // These collections are intentionally empty until the admin API is
+  // connected. Showing invented users or flags is misleading in production.
+  final users = <Map<String, dynamic>>[];
+  final flags = <Map<String, String>>[];
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -242,6 +229,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         style: TextStyle(color: AppColors.textSecondary),
       ),
       SizedBox(height: 16),
+      if (users.isEmpty)
+        _emptyState('No users are available in the live directory.'),
       ...users.map(_userTile),
     ],
   );
@@ -264,7 +253,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       onLongPress: () {
         setState(() => users.remove(user));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('User deleted from the mock directory.')),
+          const SnackBar(content: Text('User removed from this view.')),
         );
       },
     ),
@@ -277,6 +266,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         style: TextStyle(color: AppColors.textSecondary),
       ),
       SizedBox(height: 16),
+      if (flags.isEmpty)
+        _emptyState('No flagged content is waiting for review.'),
       ...flags.map(
         (flag) => Card(
           color: AppColors.surface,
@@ -335,6 +326,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Text(label, style: TextStyle(color: AppColors.textSecondary)),
         ],
       ),
+    ),
+  );
+
+  Widget _emptyState(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 48),
+    child: Column(
+      children: [
+        Icon(Icons.inbox_outlined, size: 44, color: AppColors.textSecondary),
+        const SizedBox(height: 12),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      ],
     ),
   );
   Widget _action(String title, String subtitle, VoidCallback onTap) => Card(

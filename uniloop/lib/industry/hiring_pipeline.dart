@@ -19,16 +19,7 @@ class _HiringPipelinePageState extends State<HiringPipelinePage> {
     'Offer Sent',
     'Hired',
   ];
-  final candidates = <Map<String, dynamic>>[
-    {'name': 'Aarav Mehta', 'stage': 'New', 'skills': 'Flutter · Firebase'},
-    {
-      'name': 'Priya Sharma',
-      'stage': 'Screening',
-      'skills': 'UX Research · Figma',
-    },
-    {'name': 'Rohan Iyer', 'stage': 'Shortlisted', 'skills': 'Dart · Maps API'},
-    {'name': 'Kabir Singh', 'stage': 'Interview', 'skills': 'Python · NLP'},
-  ];
+  final candidates = <Map<String, dynamic>>[];
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +69,7 @@ class _HiringPipelinePageState extends State<HiringPipelinePage> {
           SizedBox(height: 12),
           if (items.isEmpty)
             Text(
-              'No candidates',
+              'No applications',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
           ...items.map(_candidateCard),

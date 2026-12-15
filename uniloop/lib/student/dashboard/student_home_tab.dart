@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/app_colors.dart'; // (Kyunki core bahar hai student folder se)
-import '../../core/app_theme.dart';
+import '../../core/app_colors.dart';
 import '../events/student_events_page.dart';
-import '../projects/find_project_page.dart'; // 👈 Ye line change karo (student folder se direct)
+import '../data/student_supabase_service.dart';
+import '../projects/find_project_page.dart';
+import '../student_ui.dart';
 import '../../core/data/mock_store.dart';
 
 class StudentHomeTab extends StatelessWidget {
@@ -24,284 +25,167 @@ class StudentHomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: AppTheme.settings,
-      builder: (context, _) {
-        AppTheme.syncCurrentColors();
-        return ListenableBuilder(
-          listenable: MockStore.instance,
-          builder: (context, _) {
-            final student = MockStore.instance.currentUser;
-            final client = student?['campusClient'];
-            final collegeId = student?['collegeId'];
-            final studentName = (displayName ?? student?['name'] ?? 'Student')
-                .toString()
-                .split(' ')
-                .first;
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 3. Dynamic Greeting & Name
-                  Text(
-                    '${_getGreeting()}, $studentName 👋',
-                    style: TextStyle(
-                      fontSize: 26, // Font size thoda adjust kiya
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'What are you looking to build today?',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  SizedBox(height: 30),
+    final student = MockStore.instance.currentUser;
+    final scope = StudentSessionScope.maybeOf(context);
+    final client = scope?.client ?? student?['campusClient'];
+    final collegeId = student?['collegeId']?.toString();
+    final studentName = (displayName ?? student?['name'] ?? 'Student')
+        .toString()
+        .split(RegExp(r'\s+'))
+        .first;
+    final liveProjects = client == null
+        ? Future<List<Map<String, dynamic>>>.value(const [])
+        : StudentSupabaseService(client).projects();
 
-                  if (campus != null) ...[
-                    Center(child: campus!),
-                    const Divider(),
-                    const Text('Campus preview · Sample data'),
-                    const SizedBox(height: 16),
-                    IgnorePointer(child: _buildInductionCard(context)),
-                    const SizedBox(height: 20),
-                  ] else ...[
-                    if (client != null && collegeId != null) ...[
-                      HomeEvents(
-                        key: ValueKey((client, collegeId)),
-                        client: client,
-                        collegeId: collegeId,
-                      ),
-                      const SizedBox(height: 30),
-                    ],
-                    // 1. Ongoing Inductions
-                    _buildSectionTitle('Ongoing inductions'),
-                    SizedBox(height: 12),
-                    _buildInductionCard(context),
-
-                    SizedBox(height: 30),
-
-                    // 2. Trending on Campus
-                    _buildSectionTitle('Trending On Campus'),
-                    SizedBox(height: 12),
-                    _buildTrendingTiles(),
-
-                    SizedBox(height: 30),
-
-                    // 4. Recommendation
-                    _buildSectionTitle('Recommendation for you'),
-                    SizedBox(height: 8),
-                    Text(
-                      'Based on the skills you got, here are project recommendations.',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    _buildRecommendationCard(context),
-                  ],
-
-                  SizedBox(height: 40),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      ),
-    );
-  }
-
-  Widget _buildInductionCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => FindProjectPage()),
-        );
-      },
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              blurRadius: 20,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'IIT BHU Induction',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 12),
-                Text(
-                  'Click to explore\ninduction projects',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            Container(
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.arrow_forward, color: AppColors.textPrimary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTrendingTiles() {
-    return SizedBox(
-      height: 168,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: 3,
-        separatorBuilder: (context, index) => SizedBox(width: 16),
-        itemBuilder: (context, index) {
-          return Container(
-            width: 200,
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.textPrimary.withValues(alpha: 0.08),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Icon(
-                  Icons.local_fire_department,
-                  color: AppColors.primary,
-                  size: 28,
-                ),
-                Spacer(),
-                Text(
-                  'Hackathon Winners',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Trending #1',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildRecommendationCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => FindProjectPage()),
-        );
-      },
-      child: Container(
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.textPrimary.withValues(alpha: 0.08),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+      children: [
+        Text(
+          '${_getGreeting()}, $studentName 👋',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
           ),
         ),
+        const SizedBox(height: 6),
+        Text(
+          'Make something meaningful on campus today.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        ),
+        const SizedBox(height: 22),
+        StudentHeroCard(
+          eyebrow: 'YOUR CAMPUS LOOP',
+          title: 'Find your next build.',
+          subtitle:
+              'Discover projects, teams and people who make campus exciting.',
+          image: 'assets/student/student_home_hero.png',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FindProjectPage()),
+          ),
+        ),
+        if (campus != null) ...[
+          const SizedBox(height: 16),
+          StudentSurfaceCard(child: campus!),
+        ],
+        const SizedBox(height: 28),
+        const StudentSectionTitle('Events around you'),
+        const SizedBox(height: 12),
+        if (client != null && collegeId != null)
+          HomeEvents(
+            key: ValueKey((client, collegeId)),
+            client: client,
+            collegeId: collegeId,
+          )
+        else
+          const StudentEmptyState(
+            title: 'No live campus events are available for this account yet.',
+            icon: Icons.event_busy_outlined,
+          ),
+        const SizedBox(height: 28),
+        StudentSectionTitle(
+          'Projects picked for you',
+          action: 'Explore',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FindProjectPage()),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: liveProjects,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final projects = snapshot.data ?? const [];
+            if (projects.isEmpty) {
+              return const StudentEmptyState(
+                title: 'No projects have been posted for you yet.',
+                icon: Icons.work_off_outlined,
+              );
+            }
+            return Column(
+              children: [
+                for (final project in projects.take(3))
+                  _projectCard(context, project),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _projectCard(
+    BuildContext context,
+    Map<String, dynamic> project,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: StudentSurfaceCard(
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => FindProjectPage()),
+        ),
+        borderRadius: BorderRadius.circular(16),
         child: Row(
           children: [
             Container(
-              padding: EdgeInsets.all(12),
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
-                color: AppColors.background,
-                shape: BoxShape.circle,
+                color: AppColors.primary.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(Icons.lightbulb_outline, color: AppColors.accent),
+              child: Icon(
+                Icons.rocket_launch_outlined,
+                color: AppColors.primary,
+              ),
             ),
-            SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AI Project: Smart Campus',
+                    project['title']?.toString() ?? 'Campus project',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    'Matches your Python & ML skills',
+                    project['postedBy']?.toString() ?? 'Campus community',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 13,
+                      fontSize: 12,
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final skill
+                          in (project['skills'] as List? ?? const []).take(3))
+                        StudentTag(skill.toString()),
+                    ],
                   ),
                 ],
               ),
             ),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

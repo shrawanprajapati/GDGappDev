@@ -106,7 +106,10 @@ class _ClubEditorState extends State<ClubEditor> {
   }
 
   void addItem(List<Map<String, String>> items) {
-    final item = <String, String>{};
+    final item = <String, String>{
+      if (identical(items, groups['events']))
+        'id': DateTime.now().microsecondsSinceEpoch.toString(),
+    };
     items.add(item);
     addedItem = item;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -237,6 +240,62 @@ class _ClubEditorState extends State<ClubEditor> {
     ),
   );
 
+  Widget scheduleField(Map<String, String> item, String key) {
+    final date = key == 'date';
+    final value = item[key] ?? '';
+    final parsed = ClubEvent.fromRow(item);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextFormField(
+        key: ValueKey((key, value)),
+        readOnly: true,
+        initialValue: date ? parsed.date : parsed.time,
+        decoration: InputDecoration(
+          labelText: date ? 'Date' : 'Time (IST)',
+          suffixIcon: Icon(
+            date ? Icons.calendar_month_outlined : Icons.schedule,
+          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        validator: (_) => value.isEmpty ? 'Required' : null,
+        onTap: () async {
+          String? result;
+          if (date) {
+            final today = campusToday();
+            final current = parsed.day;
+            final chosen = await showDatePicker(
+              context: context,
+              initialDate: current ?? today,
+              firstDate: current != null && current.isBefore(today)
+                  ? current
+                  : today,
+              lastDate: DateTime(today.year + 10, 12, 31),
+            );
+            if (chosen != null) {
+              result = chosen.toIso8601String().split('T').first;
+            }
+          } else {
+            final chosen = await showTimePicker(
+              context: context,
+              initialTime: value.isEmpty
+                  ? const TimeOfDay(hour: 18, minute: 0)
+                  : TimeOfDay(
+                      hour: parsed.minutes ~/ 60,
+                      minute: parsed.minutes % 60,
+                    ),
+              helpText: 'Select time (IST)',
+            );
+            if (chosen != null) {
+              result =
+                  '${chosen.hour.toString().padLeft(2, '0')}:${chosen.minute.toString().padLeft(2, '0')}';
+            }
+          }
+          if (mounted && result != null) setState(() => item[key] = result!);
+        },
+      ),
+    );
+  }
+
   Widget section(
     String key,
     String title,
@@ -258,7 +317,9 @@ class _ClubEditorState extends State<ClubEditor> {
         ),
         const SizedBox(height: 8),
         if (key == 'events')
-          const Text('The first event is featured on your page.'),
+          const Text(
+            'Publish to show events on the student home page through the event day (IST). The first upcoming event is featured here.',
+          ),
         for (final item in items)
           Card(
             key: ObjectKey(item),
@@ -297,21 +358,25 @@ class _ClubEditorState extends State<ClubEditor> {
                     ],
                   ),
                   for (final entry in fields.entries)
-                    field(
-                      entry.value,
-                      item[entry.key] ?? '',
-                      (value) => item[entry.key] = value,
-                      optional: [
-                        'description',
-                        if (key == 'events') 'url',
-                        'department',
-                      ].contains(entry.key),
-                      limit: entry.key == 'description'
-                          ? 800
-                          : entry.key == 'url'
-                          ? 500
-                          : 100,
-                    ),
+                    if (key == 'events' &&
+                        (entry.key == 'date' || entry.key == 'time'))
+                      scheduleField(item, entry.key)
+                    else
+                      field(
+                        entry.value,
+                        item[entry.key] ?? '',
+                        (value) => item[entry.key] = value,
+                        optional: [
+                          'description',
+                          if (key == 'events') 'url',
+                          'department',
+                        ].contains(entry.key),
+                        limit: entry.key == 'description'
+                            ? 800
+                            : entry.key == 'url'
+                            ? 500
+                            : 100,
+                      ),
                 ],
               ),
             ),

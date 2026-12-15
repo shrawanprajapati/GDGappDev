@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uniloop/auth/campus_access.dart';
+import 'package:uniloop/student/events/campus_event_feed.dart';
+import 'dart:async';
 
 void main() {
   const url = String.fromEnvironment('SUPABASE_URL');
@@ -12,6 +14,19 @@ void main() {
       expect(validConfig(url, key), isTrue);
       final client = SupabaseClient(url, key);
       addTearDown(client.dispose);
+      expect(
+        await client.rpc(
+          'read_portfolio',
+          params: {'p_handle': 'uniloop-check-visitor-9f2d'},
+        ),
+        isNull,
+      );
+      await expectLater(
+        client.from('student_portfolios').select('draft').limit(0),
+        throwsA(
+          isA<PostgrestException>().having((e) => e.code, 'code', '42501'),
+        ),
+      );
       final college = await client
           .from('colleges')
           .select('id,name')
@@ -47,6 +62,18 @@ void main() {
           .expand((row) => (row['clubs'] as List).cast<Map>())
           .toList();
       expect(groups.length, greaterThanOrEqualTo(12));
+      final loaded = Completer<void>();
+      final feed = CampusEventFeed.live(client, college['id']);
+      addTearDown(feed.dispose);
+      feed.addListener(() {
+        if (!feed.loading && !loaded.isCompleted) loaded.complete();
+      });
+      await loaded.future.timeout(const Duration(seconds: 15));
+      expect(feed.failed, isFalse);
+      final hosts = {...councils, ...groups}.map((row) => row['id']).toSet();
+      for (final event in feed.events) {
+        expect(hosts, contains(event.hostId));
+      }
       for (final row in [...councils, ...groups]) {
         expect(ids, contains(row['theme_id']));
       }

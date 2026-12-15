@@ -41,15 +41,9 @@ class ProfileAvatar extends StatelessWidget {
 }
 
 class ProfileFiles extends StatelessWidget {
-  const ProfileFiles({
-    super.key,
-    required this.files,
-    this.resume = false,
-    this.reference,
-  });
+  const ProfileFiles({super.key, required this.files, this.resume = false});
   final StudentFiles files;
   final bool resume;
-  final String? reference;
 
   Future<void> run(BuildContext context, Future<void> Function() action) async {
     try {
@@ -107,23 +101,15 @@ class ProfileFiles extends StatelessWidget {
     builder: (context, _) {
       final locked = files.busy || files.loading;
       final upload = TextButton.icon(
-        icon: Icon(resume ? Icons.upload_file : Icons.photo_camera_outlined),
-        label: Text(
-          resume
-              ? (files.hasResume ? 'Replace PDF' : 'Upload PDF')
-              : 'Change photo',
-        ),
+        icon: const Icon(Icons.photo_camera_outlined),
+        label: const Text('Change photo'),
         onPressed: locked
             ? null
             : () => run(context, () async {
-                final saved = await files.pickAndUpload(pdf: resume);
+                final saved = await files.pickAndUploadPhoto();
                 if (saved && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        resume ? 'Résumé saved.' : 'Photo updated.',
-                      ),
-                    ),
+                    const SnackBar(content: Text('Photo updated.')),
                   );
                 }
               }),
@@ -132,28 +118,17 @@ class ProfileFiles extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
-            if (resume) ...[
-              Text(
-                files.hasResume
-                    ? 'resume.pdf · Private'
-                    : 'Private PDF · Up to 10 MB',
-              ),
-              if (!files.hasResume &&
-                  reference != null &&
-                  reference!.isNotEmpty)
-                Text('Previous reference: $reference'),
-            ],
             Wrap(
               alignment: WrapAlignment.center,
               children: [
-                upload,
+                if (!resume) upload,
                 if (resume && files.hasResume)
                   TextButton.icon(
                     onPressed: locked
                         ? null
                         : () => run(context, () => openResume(context)),
                     icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: const Text('View PDF'),
+                    label: const Text('View previous private PDF'),
                   ),
                 if (!resume && files.photo != null)
                   TextButton(
@@ -168,7 +143,7 @@ class ProfileFiles extends StatelessWidget {
                   ),
               ],
             ),
-            if (locked) const LinearProgressIndicator(),
+            if (locked && !resume) const LinearProgressIndicator(),
             if (files.failed)
               TextButton(
                 onPressed: locked ? null : files.refresh,

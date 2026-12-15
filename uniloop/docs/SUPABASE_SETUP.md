@@ -44,6 +44,24 @@ An assigned admin can reopen the page, tap the pencil, choose a theme, preview i
 
 All 12 launch themes are free. Each page stores its own `theme_id`. To add a design, ship its matching `ClubStyle` and artwork in Flutter and add the stable ID to `club_themes`. Setting `is_free` to false prevents new selections while preserving existing pages. Purchases and paid access grants are outside this release.
 
+## Campus events
+
+The home page subscribes to the campus councils and their clubs. Each host's existing `events` array is the source for the directory, the home cards and the full event list. Keep both tables in the `supabase_realtime` publication. New events have a stable ID within their host and use `YYYY-MM-DD` dates and `HH:mm` times in India. They stay visible through the event day. Older free-text dates remain visible until edited or removed.
+
+To check updates, keep a student home tab open while an assigned admin publishes, edits and removes an event in another tab. Previewing a draft should leave the live feed unchanged. Registration opens the organizer's HTTPS link.
+
+## Resume links
+
+Profiles store a Google Drive file or Google Docs share link in `resume_reference`. Clearing it saves an empty string. Access to the document is controlled by Drive. The resume migration blocks new PDF uploads while retaining private access to existing PDFs. Photo uploads still use the private avatar bucket.
+
+## Student portfolios
+
+Open **My Profile → Public profile** with a verified student account. Drafts are private. Choose a handle, a page audience and a visibility setting for each section. The introduction supports headings, bullets and block markers like `{{skills}}`. Text typed into the introduction follows its own visibility setting. Coding links are self-reported. Drive permissions still apply.
+
+Publish creates a snapshot from saved profile fields. Publish again to change what appears at `/#/@handle`, including privacy settings. Unpublish removes the snapshot and releases the handle. Test the link in a signed-out browser and compare it with the Public preview. Company preview simulates the additional fields for the owner only.
+
+Recruiter access requires a trusted operator to verify a company representative before adding their Auth user ID, company name, confirmed email and expiry to `portfolio_private.recruiters`. Never expose that schema in the Data API. Revoke access by removing the approval. The industry dashboard role alone grants no access. The migration creates no approvals or published profiles.
+
 ## Recovery
 
 Before onboarding real users, assign a backup owner. On Free, export regularly and before migrations. Using Supabase CLI with Docker and a linked project, run `supabase db dump --linked --data-only --use-copy -f data.dump` in a secured backup workspace. This is a logical SQL export, not a complete project backup. Keep migrations, encrypted exports and a record of provider settings off-site. Verify Auth user IDs are recoverable before relying on profile or membership restores. Back up Storage objects separately when introduced. Rehearse recovery on a disposable project with matching schema and identities, check row counts and permission tests, and never test restores against production.

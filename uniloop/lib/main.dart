@@ -10,6 +10,8 @@ import 'onboarding/intro_page.dart'
 import 'onboarding/onboarding_page.dart';
 import 'auth/industry_login_page.dart';
 import 'student/dashboard/student_dashboard.dart'; // Updated Import
+import 'student/portfolio/portfolio.dart';
+import 'student/portfolio/portfolio_view.dart';
 import 'industry/dashboard/industry_dashboard.dart';
 import 'admin/dashboard/admin_dashboard.dart';
 import 'alumni_portal/dashboard/alumni_dashboard.dart';
@@ -68,6 +70,21 @@ class UniloopApp extends StatelessWidget {
 
   Widget buildApp(String? userId, {bool recovering = false}) {
     final backend = client;
+    Widget landing(BuildContext _) => backend != null && userId != null
+        ? recovering
+              ? EmailAccessPage(client: backend, recovery: true)
+              : CampusAccess(client: backend)
+        : const IntroPage();
+
+    Route<dynamic>? portfolioRoute(RouteSettings settings) {
+      final handle = profileRoute(settings.name);
+      if (backend == null || handle == null || recovering) return null;
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => SharedPortfolioPage(client: backend, handle: handle),
+      );
+    }
+
     return ValueListenableBuilder<AppThemeSettings>(
       valueListenable: AppTheme.settings,
       builder: (context, settings, _) {
@@ -80,12 +97,16 @@ class UniloopApp extends StatelessWidget {
           darkTheme: AppTheme.dark,
           themeMode: settings.mode,
           initialRoute: AppRoutes.intro,
+          onGenerateRoute: portfolioRoute,
+          onGenerateInitialRoutes: (route) => [
+            portfolioRoute(RouteSettings(name: route)) ??
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: AppRoutes.intro),
+                  builder: landing,
+                ),
+          ],
           routes: {
-            AppRoutes.intro: (_) => backend != null && userId != null
-                ? recovering
-                      ? EmailAccessPage(client: backend, recovery: true)
-                      : CampusAccess(client: backend)
-                : const IntroPage(),
+            AppRoutes.intro: landing,
             for (final path in [
               AppRoutes.onboarding,
               AppRoutes.login,

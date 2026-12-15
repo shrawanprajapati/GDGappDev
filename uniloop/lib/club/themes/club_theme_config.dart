@@ -28,15 +28,7 @@ ClubPageData clubDataFromRow(
     description: row['description'],
     events: [
       for (final event in (row['events'] as List).whereType<Map>())
-        ClubEvent(
-          title: field(event, 'title'),
-          date: field(event, 'date'),
-          time: field(event, 'time'),
-          venue: field(event, 'venue'),
-          registrationUrl: field(event, 'url'),
-          category: field(event, 'category'),
-          description: field(event, 'description'),
-        ),
+        ClubEvent.fromRow(event),
     ],
     team: [
       for (final member in (row['team'] as List).whereType<Map>())
@@ -83,7 +75,61 @@ class ClubPageData {
   final List<String> pastHighlights;
 }
 
+// Campus dates use India Standard Time regardless of the device's time zone.
+DateTime campusToday([DateTime? instant]) {
+  final now = (instant ?? DateTime.now()).toUtc().add(
+    const Duration(hours: 5, minutes: 30),
+  );
+  return DateTime.utc(now.year, now.month, now.day);
+}
+
+DateTime? campusDate(String date) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) return null;
+  final parsed = DateTime.tryParse('${date}T00:00:00Z');
+  return parsed?.toIso8601String().startsWith(date) == true ? parsed : null;
+}
+
+const campusMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
 class ClubEvent {
+  factory ClubEvent.fromRow(Map row) {
+    String text(String key) =>
+        row[key] is String ? (row[key] as String).trim() : '';
+    final day = campusDate(text('date'));
+    final rawTime = text('time');
+    final clock = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(rawTime);
+    final hour = int.tryParse(clock?[1] ?? '') ?? 0;
+    return ClubEvent(
+      id: text('id'),
+      title: text('title'),
+      date: day == null
+          ? text('date')
+          : '${day.day} ${campusMonths[day.month - 1]} ${day.year}',
+      time: clock == null
+          ? rawTime
+          : '${hour % 12 == 0 ? 12 : hour % 12}:${clock[2]} ${hour < 12 ? "AM" : "PM"}',
+      day: day,
+      minutes: hour * 60 + (int.tryParse(clock?[2] ?? '') ?? 0),
+      venue: text('venue'),
+      registrationUrl: text('url'),
+      category: text('category'),
+      description: text('description'),
+    );
+  }
+
   const ClubEvent({
     required this.title,
     required this.date,
@@ -91,7 +137,9 @@ class ClubEvent {
     required this.venue,
     this.category = 'Event',
     this.registrations = 0,
-    this.isUpcoming = true,
+    this.id = '',
+    this.day,
+    this.minutes = 0,
     this.description = '',
     this.registrationUrl = '',
   });
@@ -102,7 +150,10 @@ class ClubEvent {
   final String venue;
   final String category;
   final int registrations;
-  final bool isUpcoming;
+  final String id;
+  final DateTime? day;
+  final int minutes;
+  bool get isUpcoming => day == null || !day!.isBefore(campusToday());
   final String registrationUrl;
   final String description;
 }

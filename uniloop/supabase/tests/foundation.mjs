@@ -148,4 +148,72 @@ try {
   await denied("update clubs set theme_id='bloom'");
   await denied("update councils set theme_id='bloom'");
   console.log('Council and club theme permissions passed');
+  for(const [table,id] of [['clubs','iiti-music'],['councils','iiti-cultural']]) {
+    const events = [{id:'example',title:'Open mic',date:'2099-12-19',time:'18:00',venue:'Hall'}];
+    await db.exec(`set test.uid='${other}'`);
+    assert.deepEqual((await db.query(`update ${table} set events=$1 returning id`,[JSON.stringify(events)])).rows,[{id}]);
+    await db.exec(`set test.uid='${first}'`);
+    assert.deepEqual((await db.query(`select events from ${table} where id=$1`,[id])).rows,[{events}]);
+    assert.equal((await db.query(`update ${table} set events='[]' where id=$1 returning id`,[id])).rows.length,0);
+  }
+  console.log('Club and council events visible to students and editable only by the assigned admin');
+  await admin(readFileSync(new URL('../migrations/20261214210337_resume_drive_links.sql',import.meta.url),'utf8'));
+  await db.exec(`set test.uid='${first}'`);
+  await email('ce250004099@iiti.ac.in');
+  await admin("update college_memberships set status='verified'");
+  assert.equal((await db.query("select * from storage.objects where bucket_id='student-resumes'")).rows.length,1);
+  await denied(upload);
+  await denied("update storage.objects set name=name where bucket_id='student-resumes'");
+  await db.exec(`insert into storage.objects values('student-photos','${first}/avatar.png')`);
+  for(const link of ['https://drive.google.com/file/d/abC-12_/view?usp=sharing','https://docs.google.com/document/d/abc/edit','https://drive.google.com/open?id=example','']) {
+    assert.deepEqual((await db.query('update profiles set resume_reference=$1 returning resume_reference',[link])).rows,[{resume_reference:link}]);
+  }
+  for (const bad of ['resume.pdf','http://drive.google.com/file/d/test','https://drive.google.com.evil.test/file/d/test','https://drive.google.com/drive/folders/test']) {
+    await assert.rejects(db.query('update profiles set resume_reference=$1',[bad]),{code:'23514'});
+  }
+  console.log('Drive links, private legacy reads, blocked PDF writes and avatar uploads passed');
+  await admin(readFileSync(new URL('../migrations/20261215084252_student_portfolios.sql',import.meta.url),'utf8'));
+  const settings = {handle:'ada-test',audience:'public',theme:'orbit',readme:'# Hello',
+    leetcode:'ada123',codeforces:'ada-01',visibility:{readme:'public',leetcode:'companies',codeforces:'private',skills:'public'}};
+  const save = async (draft,action,rev) => (await db.query(
+    "select public.save_portfolio(id,$1,$2,$3) as rev from public.colleges where slug='iiti'",
+    [JSON.stringify(draft),action,rev])).rows[0].rev;
+  const read = async () => (await db.query("select public.read_portfolio('ada-test') as profile")).rows[0].profile;
+  await db.exec("update profiles set skills=array['Dart']");
+  assert.equal(await save(settings,'draft',0),1);
+  assert.equal(await read(),null);
+  assert.equal(await save(settings,'publish',1),2);
+  assert.equal(await save({...settings,readme:'draft only'},'draft',2),3);
+  await assert.rejects(save(settings,'publish',2),{code:'40001'});
+  await denied("update student_portfolios set snapshot='{}'");
+  await denied("select snapshot from student_portfolios");
+  await db.exec(`set test.uid='${other}'`);
+  assert.equal((await db.query('select draft from student_portfolios')).rows.length,0);
+  await denied("insert into portfolio_private.recruiters default values");
+  await assert.rejects(save(settings,'publish',0),{code:'42501'});
+  const publicView = await read();
+  assert.deepEqual(publicView.fields,{readme:'# Hello',skills:['Dart']});
+  assert.deepEqual(Object.keys(publicView).sort(),['college','fields','handle','name','theme']);
+  await db.exec('set role anon');
+  await denied('select draft from student_portfolios');
+  assert.deepEqual(await read(),publicView);
+  await db.exec('set role authenticated');
+  await admin(`update auth.users set email='hr@example.org',email_confirmed_at=now() where id='${other}';
+    insert into portfolio_private.recruiters values ('${other}','Example','hr@example.org',now()+interval '1 hour')`);
+  assert.deepEqual((await read()).fields,{...publicView.fields,leetcode:'ada123'});
+  await db.exec(`set test.uid='${first}'`);
+  assert.equal(await save({...settings,audience:'companies'},'publish',3),4);
+  assert.equal(await read(),null);
+  await db.exec(`set test.uid='${other}'`);
+  assert.equal((await read()).fields.leetcode,'ada123');
+  await admin("update auth.users set email='new@example.org' where email='hr@example.org'");
+  assert.equal(await read(),null);
+  await admin("update auth.users set email='hr@example.org' where email='new@example.org'; update portfolio_private.recruiters set valid_until=now()");
+  assert.equal(await read(),null);
+  await db.exec(`set test.uid='${first}'`);
+  assert.equal(await save(settings,'unpublish',4),5);
+  await admin("update portfolio_private.recruiters set valid_until=now()+interval '1 hour'");
+  await db.exec(`set test.uid='${other}'`);
+  assert.equal(await read(),null);
+  console.log('Portfolio drafts, audience isolation, approved and expired recruiters and unpublishing passed');
 } finally { await db.close(); }

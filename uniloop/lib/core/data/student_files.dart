@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -20,13 +19,6 @@ String? googlePhoto(User user) {
   return null;
 }
 
-bool validPdf(Uint8List bytes) =>
-    bytes.length >= 12 &&
-    ascii.decode(bytes.sublist(0, 5), allowInvalid: true) == '%PDF-' &&
-    latin1
-        .decode(bytes.sublist(bytes.length > 1024 ? bytes.length - 1024 : 0))
-        .contains('%%EOF');
-
 Future<Uint8List> avatarPng(Uint8List bytes) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   try {
@@ -34,8 +26,9 @@ Future<Uint8List> avatarPng(Uint8List bytes) async {
     try {
       final width = descriptor.width;
       final height = descriptor.height;
-      if (width * height > 50000000)
+      if (width * height > 50000000) {
         throw const FormatException('Choose a smaller photo.');
+      }
       final codec = await descriptor.instantiateCodec(
         targetWidth: width >= height && width > 768 ? 768 : null,
         targetHeight: height > width && height > 768 ? 768 : null,
@@ -109,66 +102,43 @@ class StudentFiles extends ChangeNotifier {
     }
   }
 
-  Future<bool> pickAndUpload({required bool pdf}) async {
+  Future<bool> pickAndUploadPhoto() async {
     if (busy || loading) return false;
     busy = true;
     notifyListeners();
     try {
       final file = await openFile(
         acceptedTypeGroups: [
-          if (pdf)
-            const XTypeGroup(
-              label: 'PDF',
-              extensions: ['pdf'],
-              mimeTypes: ['application/pdf'],
-              uniformTypeIdentifiers: ['com.adobe.pdf'],
-            )
-          else
-            const XTypeGroup(
-              label: 'Photo',
-              extensions: ['jpg', 'jpeg', 'png', 'webp'],
-              mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-              uniformTypeIdentifiers: [
-                'public.jpeg',
-                'public.png',
-                'org.webmproject.webp',
-              ],
-            ),
+          const XTypeGroup(
+            label: 'Photo',
+            extensions: ['jpg', 'jpeg', 'png', 'webp'],
+            mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+            uniformTypeIdentifiers: [
+              'public.jpeg',
+              'public.png',
+              'org.webmproject.webp',
+            ],
+          ),
         ],
       );
       if (file == null) return false;
-      final limit = pdf ? 10 : 5;
-      if (await file.length() > limit * 1024 * 1024)
-        throw FormatException('Choose a file up to $limit MB.');
-      final bytes = await file.readAsBytes();
-      if (client.auth.currentUser?.id != uid)
-        throw StateError('Session changed');
-      if (pdf) {
-        if (!validPdf(bytes))
-          throw const FormatException('Choose a valid PDF document.');
-        await resumes.uploadBinary(
-          pdfPath,
-          bytes,
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'application/pdf',
-            cacheControl: '0',
-          ),
-        );
-        hasResume = true;
-      } else {
-        final png = await avatarPng(bytes);
-        await photos.uploadBinary(
-          photoPath,
-          png,
-          fileOptions: const FileOptions(
-            upsert: true,
-            contentType: 'image/png',
-            cacheControl: '0',
-          ),
-        );
-        photo = png;
+      if (await file.length() > 5 * 1024 * 1024) {
+        throw const FormatException('Choose a photo up to 5 MB.');
       }
+      final png = await avatarPng(await file.readAsBytes());
+      if (client.auth.currentUser?.id != uid) {
+        throw StateError('Session changed');
+      }
+      await photos.uploadBinary(
+        photoPath,
+        png,
+        fileOptions: const FileOptions(
+          upsert: true,
+          contentType: 'image/png',
+          cacheControl: '0',
+        ),
+      );
+      photo = png;
       return true;
     } finally {
       busy = false;

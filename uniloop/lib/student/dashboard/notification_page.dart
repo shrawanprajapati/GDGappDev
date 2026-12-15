@@ -3,7 +3,7 @@ import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
 
 class NotificationPage extends StatefulWidget {
-  NotificationPage({super.key});
+  const NotificationPage({super.key});
 
   @override
   State<NotificationPage> createState() => _NotificationPageState();
@@ -31,15 +31,6 @@ class _NotificationPageState extends State<NotificationPage> {
         'icon': Icons.check_circle,
         'color': AppColors.accent,
         'isUnread': true,
-      },
-      {
-        'title': 'New Event: Tech Fest 2024',
-        'desc':
-            'Registrations are now open for the annual Tech Fest. Register before Oct 20.',
-        'time': '5 hours ago',
-        'icon': Icons.event,
-        'color': Colors.orangeAccent,
-        'isUnread': false,
       },
       {
         'title': 'Team Invite',
@@ -163,5 +154,3 @@ class _NotificationPageState extends State<NotificationPage> {
     );
   }
 }
-
-

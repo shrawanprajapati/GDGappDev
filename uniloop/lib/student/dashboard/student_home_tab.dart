@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart'; // (Kyunki core bahar hai student folder se)
 import '../../core/app_theme.dart';
-import '../events/student_events_page.dart'; // 👈 Ye line change karo (student folder se direct)
+import '../events/student_events_page.dart';
 import '../projects/find_project_page.dart'; // 👈 Ye line change karo (student folder se direct)
 import '../../core/data/mock_store.dart';
 
@@ -31,13 +31,13 @@ class StudentHomeTab extends StatelessWidget {
         return ListenableBuilder(
           listenable: MockStore.instance,
           builder: (context, _) {
-            final studentName =
-                (displayName ??
-                        MockStore.instance.currentUser?['name'] ??
-                        'Student')
-                    .toString()
-                    .split(' ')
-                    .first;
+            final student = MockStore.instance.currentUser;
+            final client = student?['campusClient'];
+            final collegeId = student?['collegeId'];
+            final studentName = (displayName ?? student?['name'] ?? 'Student')
+                .toString()
+                .split(' ')
+                .first;
             return SingleChildScrollView(
               padding: EdgeInsets.all(20.0),
               child: Column(
@@ -69,11 +69,15 @@ class StudentHomeTab extends StatelessWidget {
                     const SizedBox(height: 16),
                     IgnorePointer(child: _buildInductionCard(context)),
                     const SizedBox(height: 20),
-                    _buildSectionTitle('Events'),
-                    IgnorePointer(
-                      child: _buildHorizontalTiles(context, isEvent: true),
-                    ),
                   ] else ...[
+                    if (client != null && collegeId != null) ...[
+                      HomeEvents(
+                        key: ValueKey((client, collegeId)),
+                        client: client,
+                        collegeId: collegeId,
+                      ),
+                      const SizedBox(height: 30),
+                    ],
                     // 1. Ongoing Inductions
                     _buildSectionTitle('Ongoing inductions'),
                     SizedBox(height: 12),
@@ -84,14 +88,7 @@ class StudentHomeTab extends StatelessWidget {
                     // 2. Trending on Campus
                     _buildSectionTitle('Trending On Campus'),
                     SizedBox(height: 12),
-                    _buildHorizontalTiles(context, isEvent: false),
-
-                    SizedBox(height: 30),
-
-                    // 3. Events
-                    _buildSectionTitle('Events'),
-                    SizedBox(height: 12),
-                    _buildHorizontalTiles(context, isEvent: true),
+                    _buildTrendingTiles(),
 
                     SizedBox(height: 30),
 
@@ -199,7 +196,7 @@ class StudentHomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildHorizontalTiles(BuildContext context, {bool isEvent = false}) {
+  Widget _buildTrendingTiles() {
     return SizedBox(
       height: 168,
       child: ListView.separated(
@@ -207,53 +204,43 @@ class StudentHomeTab extends StatelessWidget {
         itemCount: 3,
         separatorBuilder: (context, index) => SizedBox(width: 16),
         itemBuilder: (context, index) {
-          return GestureDetector(
-            onTap: () {
-              if (isEvent) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => StudentEventsPage()),
-                );
-              }
-            },
-            child: Container(
-              width: 200,
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.textPrimary.withValues(alpha: 0.08),
+          return Container(
+            width: 200,
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.textPrimary.withValues(alpha: 0.08),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Icon(
+                  Icons.local_fire_department,
+                  color: AppColors.primary,
+                  size: 28,
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Icon(
-                    isEvent ? Icons.event : Icons.local_fire_department,
-                    color: isEvent ? AppColors.accent : AppColors.primary,
-                    size: 28,
+                Spacer(),
+                Text(
+                  'Hackathon Winners',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
-                  Spacer(),
-                  Text(
-                    isEvent ? 'Tech Fest 2024' : 'Hackathon Winners',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Trending #1',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    isEvent ? 'Oct 24 • Main Audi' : 'Trending #1',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },

@@ -3,6 +3,8 @@ import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
 import 'edit_profile_page.dart';
 import 'profile_files.dart';
+import 'resume_link.dart';
+import '../portfolio/portfolio_editor.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -127,6 +129,29 @@ class ProfilePage extends StatelessWidget {
                 ),
 
                 SizedBox(height: 30),
+
+                if (student['campusClient'] != null &&
+                    student['collegeId'] != null)
+                  Card(
+                    margin: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+                    child: ListTile(
+                      leading: const Icon(Icons.badge_outlined),
+                      title: const Text('Public profile'),
+                      subtitle: const Text(
+                        'Portfolio, coding profiles and privacy',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PortfolioPage(
+                            student: student,
+                            client: student['campusClient'],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
 
                 // 2. ABOUT ME
                 _buildSectionHeader('About Me'),
@@ -269,14 +294,16 @@ class ProfilePage extends StatelessWidget {
 
                 // 8. RESUME
                 _buildSectionHeader('Resume'),
-                if (student['files'] != null)
-                  ProfileFiles(
-                    files: student['files'],
-                    resume: true,
-                    reference: student['resumeName'],
-                  )
-                else
-                  const Text('Sign in to upload a PDF.'),
+                if (student['files'] != null) ...[
+                  ResumeLink(
+                    reference: student['resumeName'] ?? '',
+                    onSave: (link) => MockStore.instance.updateCurrentUser({
+                      'resumeName': link,
+                    }),
+                  ),
+                  ProfileFiles(files: student['files'], resume: true),
+                ] else
+                  const Text('Sign in to add a resume link.'),
                 SizedBox(height: 40),
               ],
             ),

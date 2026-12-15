@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
+import '../../core/data/student_profile.dart';
 
 class ProjectDetailsPage extends StatelessWidget {
   final Map<String, dynamic> projectData;
-  ProjectDetailsPage({super.key, required this.projectData});
+  const ProjectDetailsPage({super.key, required this.projectData});
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +203,9 @@ class ProjectDetailsPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Column(
         children: [
@@ -227,6 +230,9 @@ class ProjectDetailsPage extends StatelessWidget {
   }
 
   void _showApplyDialog(BuildContext context) {
+    final resume = resumeLink(MockStore.instance.currentUser?['resumeName']);
+    bool includeResume = false;
+    String note = '';
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -235,7 +241,7 @@ class ProjectDetailsPage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return Padding(
+        return SingleChildScrollView(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
             left: 20,
@@ -256,7 +262,7 @@ class ProjectDetailsPage extends StatelessWidget {
               ),
               SizedBox(height: 8),
               Text(
-                'Write a short cover letter or upload your team resume.',
+                'Write a short cover letter for the project.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               SizedBox(height: 16),
@@ -267,6 +273,7 @@ class ProjectDetailsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: TextField(
+                  onChanged: (value) => note = value.trim(),
                   maxLines: 4,
                   style: TextStyle(color: AppColors.textPrimary),
                   decoration: InputDecoration(
@@ -279,22 +286,15 @@ class ProjectDetailsPage extends StatelessWidget {
               ),
               SizedBox(height: 16),
 
-              OutlinedButton.icon(
-                onPressed: () {},
-                icon: Icon(Icons.attach_file, color: AppColors.accent),
-                label: Text(
-                  'Attach Resume / Portfolio',
-                  style: TextStyle(color: AppColors.accent),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppColors.accent),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              if (resume != null)
+                StatefulBuilder(
+                  builder: (context, refresh) => CheckboxListTile(
+                    title: const Text('Include my Drive resume link'),
+                    value: includeResume,
+                    onChanged: (value) =>
+                        refresh(() => includeResume = value == true),
                   ),
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  minimumSize: Size(double.infinity, 50),
                 ),
-              ),
               SizedBox(height: 20),
 
               SizedBox(
@@ -308,8 +308,9 @@ class ProjectDetailsPage extends StatelessWidget {
                       'studentId':
                           MockStore.instance.currentUserId ?? 'student-1',
                       'status': 'Pending',
-                      'coverNote':
-                          'Interested in contributing to this project.',
+                      'coverNote': note,
+                      if (includeResume && resume != null)
+                        'resumeLink': resume.toString(),
                     });
                     MockStore.instance.addReminder({
                       'title': 'Follow up on application',
@@ -350,5 +351,3 @@ class ProjectDetailsPage extends StatelessWidget {
     );
   }
 }
-
-

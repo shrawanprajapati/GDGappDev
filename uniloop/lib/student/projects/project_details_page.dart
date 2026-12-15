@@ -8,11 +8,14 @@ class ProjectDetailsPage extends StatelessWidget {
   final Map<String, dynamic> projectData;
   const ProjectDetailsPage({super.key, required this.projectData});
 
+  bool get _canApply {
+    final status = projectData['status']?.toString().trim().toLowerCase();
+    return status == 'open' || status == 'reviewing';
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = projectData['status']?.toString().trim() ?? '';
-    final canApply =
-        status.toLowerCase() == 'open' || status.toLowerCase() == 'reviewing';
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -77,7 +80,7 @@ class ProjectDetailsPage extends StatelessWidget {
                   'Status',
                   projectData['status'],
                   Icons.circle,
-                  color: canApply ? AppColors.accent : AppColors.textSecondary,
+                  color: _canApply ? AppColors.accent : AppColors.textSecondary,
                 ),
               ],
             ),
@@ -175,7 +178,7 @@ class ProjectDetailsPage extends StatelessWidget {
 
             SizedBox(height: 40),
 
-            if (canApply)
+            if (_canApply)
               StudentGradientButton(
                 label: 'Apply for this Project',
                 icon: Icons.send_rounded,
@@ -253,6 +256,15 @@ class ProjectDetailsPage extends StatelessWidget {
   }
 
   void _showApplyDialog(BuildContext context) {
+    if (!_canApply) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Applications are closed for this project.'),
+        ),
+      );
+      return;
+    }
+
     final pageContext = context;
     final coverNote = TextEditingController();
     final service = StudentSupabaseService(
@@ -340,6 +352,18 @@ class ProjectDetailsPage extends StatelessWidget {
                 height: 54,
                 child: ElevatedButton(
                   onPressed: () async {
+                    if (!_canApply) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(pageContext).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Applications are closed for this project.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+
                     try {
                       await service.applyToProject(
                         projectId:

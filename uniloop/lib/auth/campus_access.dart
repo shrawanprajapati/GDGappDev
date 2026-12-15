@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../student/dashboard/student_dashboard.dart';
+import '../club/dashboard/club_dashboard.dart';
 import '../core/data/mock_store.dart';
 import '../core/data/student_profile.dart';
 import '../core/data/student_files.dart';
@@ -9,7 +11,8 @@ import 'email_access.dart';
 Future<void> startGoogleLogin(SupabaseClient client) async {
   final opened = await client.auth.signInWithOAuth(
     OAuthProvider.google,
-    redirectTo: authCallback,
+    redirectTo: kIsWeb ? null : authCallback,
+    authScreenLaunchMode: LaunchMode.externalApplication,
   );
   if (!opened) throw StateError('Browser unavailable');
 }
@@ -55,16 +58,26 @@ class _CampusAccessState extends State<CampusAccess> {
   }
 
   String? activeId;
-  late Future<({String name, bool student})> profile = loadAccount();
+  late Future<({String name, bool student, bool clubAdmin})> profile =
+      loadAccount();
 
-  Future<({String name, bool student})> loadAccount() async {
+  Future<({String name, bool student, bool clubAdmin})> loadAccount() async {
     final user = widget.client.auth.currentUser!;
     final access = await widget.client.rpc('my_student_access');
     final details = campusDetails(access as List, 'iiti');
+    final adminMembership = await widget.client
+        .from('college_memberships')
+        .select('college_id')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .eq('status', 'verified')
+        .limit(1)
+        .maybeSingle();
+    final clubAdmin = adminMembership != null;
     if (details == null) {
       if (activeId != null) MockStore.endStudentSession(activeId!);
       activeId = null;
-      return (name: '', student: false);
+      return (name: '', student: false, clubAdmin: clubAdmin);
     }
     final row = await widget.client
         .from('profiles')
@@ -99,7 +112,7 @@ class _CampusAccessState extends State<CampusAccess> {
         },
       );
     }
-    return (name: name, student: true);
+    return (name: name, student: true, clubAdmin: clubAdmin);
   }
 
   @override
@@ -148,8 +161,12 @@ class _CampusAccessState extends State<CampusAccess> {
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
+              if (result.data!.clubAdmin) {
+                return ClubDashboard(client: client);
+              }
               if (result.data!.student) {
                 return StudentDashboard(
+                  client: client,
                   displayName: result.data!.name,
                   signOut: () => perform(
                     () => client.auth.signOut(scope: SignOutScope.local),

@@ -3,7 +3,7 @@ import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
 
 class EditProfilePage extends StatefulWidget {
-  EditProfilePage({super.key});
+  const EditProfilePage({super.key});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();

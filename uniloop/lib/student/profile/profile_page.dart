@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
+import '../student_ui.dart';
 import 'edit_profile_page.dart';
 import 'profile_files.dart';
 import 'resume_link.dart';
@@ -52,6 +53,23 @@ class ProfilePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: StudentHeroCard(
+                    eyebrow: 'YOUR STUDENT STORY',
+                    title: 'Make your profile memorable.',
+                    subtitle:
+                        'Show the skills, projects and people that make your campus journey yours.',
+                    image: 'assets/student/student_profile_hero.png',
+                    icon: Icons.auto_awesome_rounded,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => EditProfilePage(),
+                      ),
+                    ),
+                  ),
+                ),
                 SizedBox(height: 20),
                 // 1. HEADER SECTION
                 Center(
@@ -113,11 +131,13 @@ class ProfilePage extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _buildSocialLink(
+                            context,
                             student['github'],
                             'GitHub',
                             Icons.code,
                           ),
                           _buildSocialLink(
+                            context,
                             student['linkedin'],
                             'LinkedIn',
                             Icons.work,
@@ -313,10 +333,15 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildSocialLink(String? url, String platform, IconData icon) {
+  Widget _buildSocialLink(
+    BuildContext context,
+    String? url,
+    String platform,
+    IconData icon,
+  ) {
     bool isAdded = url != null && url.isNotEmpty;
     return InkWell(
-      onTap: () {},
+      onTap: () => _editSocialLink(context, platform, url),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -342,6 +367,65 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _editSocialLink(
+    BuildContext context,
+    String platform,
+    String? current,
+  ) async {
+    final controller = TextEditingController(text: current ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          '$platform link',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.url,
+          style: TextStyle(color: AppColors.textPrimary),
+          decoration: InputDecoration(
+            hintText: 'https://...',
+            hintStyle: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !context.mounted) return;
+    try {
+      await MockStore.instance.updateCurrentUser({
+        platform.toLowerCase(): value,
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$platform link updated.')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save this link. Please retry.'),
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildSectionHeader(String title) {

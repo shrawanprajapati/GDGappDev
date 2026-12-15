@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 class CreateProjectPage extends StatelessWidget {
-  CreateProjectPage({super.key});
+  const CreateProjectPage({super.key});
 
   @override
   Widget build(BuildContext context) {

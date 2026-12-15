@@ -17,21 +17,24 @@ ClubPageData clubDataFromRow(
   String campus = 'IIT Indore',
 }) {
   String field(Map item, String key) => item[key]?.toString().trim() ?? '';
+  final projects = row['projects'] is List ? row['projects'] as List : const [];
   return ClubPageData(
-    clubId: row['id'] ?? gdgId,
+    clubId: '${row['id'] ?? gdgId}',
     style: ClubStyle.resolve(
       row['theme_id'] ??
           (row['id'] == null || row['id'] == gdgId ? 'pixel' : 'network'),
     ),
-    clubName: row['name'],
+    clubName: '${row['name'] ?? 'UniLoop club'}',
     instituteName: campus,
-    description: row['description'],
+    description: '${row['description'] ?? ''}',
     events: [
       for (final event in (row['events'] as List).whereType<Map>())
         ClubEvent.fromRow(event),
     ],
     team: [
-      for (final member in (row['team'] as List).whereType<Map>())
+      for (final member
+          in (row['team'] is List ? row['team'] as List : const [])
+              .whereType<Map>())
         if (field(member, 'name').isNotEmpty)
           ClubTeamMember(
             name: field(member, 'name'),
@@ -39,8 +42,35 @@ ClubPageData clubDataFromRow(
             department: field(member, 'department'),
           ),
     ],
-    pastHighlights: List<String>.from(row['highlights']),
-    socialLinks: (row['links'] as Map).map(
+    projects: [
+      for (final project in projects.whereType<Map>())
+        if (field(project, 'title').isNotEmpty)
+          ClubProject(
+            id: field(project, 'id'),
+            title: field(project, 'title'),
+            type: field(project, 'type').isEmpty
+                ? 'Club project'
+                : field(project, 'type'),
+            description: field(project, 'description'),
+            skills: _stringList(project['skills']),
+            budget: field(project, 'budget'),
+            timeline: field(project, 'timeline'),
+            startDate: field(project, 'start_date').isEmpty
+                ? field(project, 'startDate')
+                : field(project, 'start_date'),
+            deadline: field(project, 'deadline'),
+            status: field(project, 'status').isEmpty
+                ? 'Open'
+                : field(project, 'status'),
+            applicants: int.tryParse('${project['applicants'] ?? 0}') ?? 0,
+          ),
+    ],
+    pastHighlights: [
+      for (final item
+          in (row['highlights'] is List ? row['highlights'] as List : const []))
+        '$item',
+    ],
+    socialLinks: (row['links'] is Map ? row['links'] as Map : const {}).map(
       (key, value) => MapEntry(key.toString(), value.toString()),
     ),
   );
@@ -58,6 +88,7 @@ class ClubPageData {
     this.accentColor,
     this.events = const [],
     this.team = const [],
+    this.projects = const [],
     this.socialLinks = const {},
     this.pastHighlights = const [],
   });
@@ -71,8 +102,45 @@ class ClubPageData {
   final Color? accentColor;
   final List<ClubEvent> events;
   final List<ClubTeamMember> team;
+  final List<ClubProject> projects;
   final Map<String, String> socialLinks; // e.g. {'github': 'https://...'}
   final List<String> pastHighlights;
+}
+
+class ClubProject {
+  const ClubProject({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.description,
+    required this.skills,
+    required this.budget,
+    required this.timeline,
+    required this.startDate,
+    required this.deadline,
+    required this.status,
+    required this.applicants,
+  });
+
+  final String id;
+  final String title;
+  final String type;
+  final String description;
+  final List<String> skills;
+  final String budget;
+  final String timeline;
+  final String startDate;
+  final String deadline;
+  final String status;
+  final int applicants;
+}
+
+List<String> _stringList(dynamic value) {
+  if (value is! List) return const [];
+  return [
+    for (final item in value)
+      if ('$item'.trim().isNotEmpty) '$item'.trim(),
+  ];
 }
 
 // Campus dates use India Standard Time regardless of the device's time zone.

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart'; // Path update kiya
 
 class TermsPage extends StatelessWidget {
-  TermsPage({super.key});
+  const TermsPage({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../student_ui.dart';
 import 'alumni_profile_page.dart';
 
 class AlumniListPage extends StatelessWidget {
-  AlumniListPage({super.key});
+  const AlumniListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +60,17 @@ class AlumniListPage extends StatelessWidget {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: StudentHeroCard(
+              eyebrow: 'ALUMNI NETWORK',
+              title: 'Learn from the people ahead of you.',
+              subtitle:
+                  'Find guidance for careers, interviews and life after campus.',
+              image: 'assets/student/student_alumni_hero.png',
+              icon: Icons.handshake_outlined,
+            ),
+          ),
           // Search Bar
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.0, vertical: 10),
@@ -66,7 +78,9 @@ class AlumniListPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+                border: Border.all(
+                  color: AppColors.textPrimary.withValues(alpha: 0.08),
+                ),
               ),
               child: TextField(
                 style: TextStyle(color: AppColors.textPrimary),
@@ -116,16 +130,14 @@ class AlumniListPage extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: AppColors.textPrimary.withValues(alpha: 0.08),
+          ),
         ),
         child: Row(
           children: [
             // Profile Image
-            CircleAvatar(
-              radius: 30,
-              backgroundImage: NetworkImage(alumni['image']),
-              backgroundColor: AppColors.background,
-            ),
+            _AlumniAvatar(name: '${alumni['name']}', radius: 30),
             SizedBox(width: 16),
 
             // Details
@@ -170,4 +182,26 @@ class AlumniListPage extends StatelessWidget {
   }
 }
 
+class _AlumniAvatar extends StatelessWidget {
+  const _AlumniAvatar({required this.name, required this.radius});
 
+  final String name;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.primary,
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: radius * .72,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}

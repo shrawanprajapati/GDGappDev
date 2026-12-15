@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 
 class UniversityMemberPage extends StatelessWidget {
-  UniversityMemberPage({super.key});
+  const UniversityMemberPage({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -93,7 +93,7 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
       Navigator.pushReplacementNamed(context, AppRoutes.alumniDashboard);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$_selectedRole login coming soon!')),
+        const SnackBar(content: Text('Please choose a supported campus role.')),
       );
     }
   }
@@ -157,7 +157,13 @@ class _UniversityLoginPageState extends State<UniversityLoginPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Password reset is available through your campus account.',
+                        ),
+                      ),
+                    ),
                     child: Text(
                       'Forgot Password?',
                       style: TextStyle(color: AppColors.accent, fontSize: 14),

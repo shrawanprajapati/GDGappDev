@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 class PostProjectPage extends StatefulWidget {
-  PostProjectPage({super.key});
+  const PostProjectPage({super.key});
   @override
   State<PostProjectPage> createState() => _PostProjectPageState();
 }

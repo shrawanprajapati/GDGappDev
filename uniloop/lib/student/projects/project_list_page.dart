@@ -1,272 +1,186 @@
 import 'package:flutter/material.dart';
+
 import '../../core/app_colors.dart';
+import '../data/student_supabase_service.dart';
+import '../student_ui.dart';
 import 'project_details_page.dart';
 
-class ProjectListPage extends StatelessWidget {
+class ProjectListPage extends StatefulWidget {
+  const ProjectListPage({super.key, required this.category});
   final String category;
-  ProjectListPage({super.key, required this.category});
 
   @override
-  Widget build(BuildContext context) {
-    final allProjects = [
-      // --- INDUSTRIAL PROJECTS ---
-      {
-        'title': 'Campus Navigation App',
-        'postedBy': 'TechCorp India',
-        'desc': 'Need a Flutter app for indoor navigation in colleges.',
-        'skills': ['Flutter', 'Google Maps API'],
-        'budget': '₹15,000',
-        'duration': '1 Month',
-        'type': 'Industrial',
-        'status': 'Open',
-      },
-      {
-        'title': 'AI Chatbot for Students',
-        'postedBy': 'EduTech Solutions',
-        'desc': 'Build a custom GPT bot to answer admission queries.',
-        'skills': ['Python', 'OpenAI API', 'NLP'],
-        'budget': '₹25,000',
-        'duration': '2 Months',
-        'type': 'Industrial',
-        'status': 'Open',
-      },
+  State<ProjectListPage> createState() => _ProjectListPageState();
+}
 
-      // --- INDUCTION PROJECTS ---
-      {
-        'title': 'GDG Recruitment Task: Build a Portfolio',
-        'postedBy': 'Google Developer Groups (GDG)',
-        'desc':
-            'Build a responsive personal portfolio website to get inducted into the Web Dev team.',
-        'skills': ['HTML/CSS', 'JavaScript', 'React'],
-        'budget': 'Induction Task',
-        'duration': '1 Week',
-        'type': 'Induction',
-        'status': 'Urgent',
-      },
-      {
-        'title': 'Programming Club Induction: CP Contest',
-        'postedBy': 'Programming Club (P Club)',
-        'desc':
-            'Participate in the competitive coding contest and solve at least 4 problems to get shortlisted.',
-        'skills': ['C++', 'Data Structures'],
-        'budget': 'Induction Task',
-        'duration': '3 Hours',
-        'type': 'Induction',
-        'status': 'Open',
-      },
-      {
-        'title': 'Robotics Cell Induction: Line Follower Bot',
-        'postedBy': 'Robotics Cell',
-        'desc':
-            'Build a basic line follower robot and submit a video demonstration of it working.',
-        'skills': ['Arduino', 'Embedded C'],
-        'budget': 'Induction Task',
-        'duration': '2 Weeks',
-        'type': 'Induction',
-        'status': 'Open',
-      },
+class _ProjectListPageState extends State<ProjectListPage> {
+  late StudentSupabaseService service;
+  List<Map<String, dynamic>> projects = const [];
+  bool loaded = false;
+  String query = '';
 
-      // --- PROFESSOR PROJECTS ---
-      {
-        'title': 'Research on Quantum Computing',
-        'postedBy': 'Dr. A. Sharma (CSE Dept)',
-        'desc': 'Looking for 2 students to assist in a research paper.',
-        'skills': ['Python', 'Maths', 'Research'],
-        'budget': 'Academic Credit',
-        'duration': '3 Months',
-        'type': 'Professor',
-        'status': 'Open',
-      },
-    ];
-
-    final filteredProjects = allProjects
-        .where((p) => p['type'] == category)
-        .toList();
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: AppColors.textPrimary),
-        title: Text(
-          category,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: filteredProjects.isEmpty
-          ? Center(
-              child: Text(
-                "No projects found.",
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            )
-          : ListView.builder(
-              padding: EdgeInsets.all(20),
-              itemCount: filteredProjects.length,
-              itemBuilder: (context, index) {
-                final project = filteredProjects[index];
-                return _buildProjectCard(context, project);
-              },
-            ),
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (loaded) return;
+    loaded = true;
+    service = StudentSupabaseService(
+      StudentSessionScope.maybeOf(context)?.client,
     );
+    _load();
   }
 
-  Widget _buildProjectCard(BuildContext context, Map<String, dynamic> project) {
-    Color typeColor;
-    if (project['type'] == 'Induction') {
-      typeColor = Colors.deepPurpleAccent;
-    } else if (project['type'] == 'Industrial') {
-      typeColor = AppColors.accent;
-    } else {
-      typeColor = Colors.orangeAccent;
-    }
+  Future<void> _load() async {
+    final all = await service.projects();
+    final filtered = all.where((item) {
+      final matchesCategory = item['type'] == widget.category;
+      final text = '${item['title']} ${item['postedBy']} ${item['skills']}'
+          .toLowerCase();
+      return matchesCategory && text.contains(query.toLowerCase());
+    }).toList();
+    if (mounted) setState(() => projects = filtered);
+  }
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: AppBar(
+      backgroundColor: AppColors.background,
+      title: Text(
+        widget.category,
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      iconTheme: IconThemeData(color: AppColors.textPrimary),
+    ),
+    body: RefreshIndicator(
+      color: AppColors.accent,
+      backgroundColor: AppColors.surface,
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+        children: [
+          StudentHeroCard(
+            eyebrow: widget.category.toUpperCase(),
+            title: 'Build something that matters.',
+            subtitle: 'Explore live opportunities from campus partners.',
+            image: 'assets/student/student_marketplace_hero.png',
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            onChanged: (value) {
+              query = value;
+              _load();
+            },
+            style: TextStyle(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Search by project, skill or organization',
+              prefixIcon: Icon(Icons.search, color: AppColors.textSecondary),
+              suffixIcon: Icon(Icons.tune_rounded, color: AppColors.accent),
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (projects.isEmpty)
+            const SizedBox(
+              height: 260,
+              child: StudentEmptyState(
+                title: 'No projects found for this category.',
+                icon: Icons.search_off_rounded,
+              ),
+            )
+          else
+            ...projects.map(_projectCard),
+        ],
+      ),
+    ),
+  );
+
+  Widget _projectCard(Map<String, dynamic> project) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: StudentSurfaceCard(
+      child: InkWell(
+        onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => ProjectDetailsPage(projectData: project),
+            builder: (_) => ProjectDetailsPage(projectData: project),
           ),
-        );
-      },
-      child: Container(
-        margin: EdgeInsets.only(bottom: 16),
-        padding: EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
         ),
+        borderRadius: BorderRadius.circular(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: typeColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    project['type'].toUpperCase(),
-                    style: TextStyle(
-                      color: typeColor,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (project['status'] == 'Urgent')
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'Urgent',
-                      style: TextStyle(
-                        color: Colors.redAccent,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            SizedBox(height: 12),
-            Text(
-              project['title'],
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: 6),
-
-            Row(
-              children: [
-                Icon(Icons.business, size: 14, color: AppColors.textSecondary),
-                SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    project['postedBy'],
+                    project['title']?.toString() ?? 'Project',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
+                      color: AppColors.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                StudentTag(
+                  project['status']?.toString() ?? 'Open',
+                  color: AppColors.accent,
                 ),
               ],
             ),
-
-            SizedBox(height: 16),
-
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: (project['skills'] as List<String>)
-                  .map(
-                    (skill) => Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: AppColors.textPrimary.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      child: Text(
-                        skill,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
+            const SizedBox(height: 7),
+            Text(
+              project['postedBy']?.toString() ?? 'Campus partner',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
-            SizedBox(height: 16),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const SizedBox(height: 12),
+            Text(
+              project['desc']?.toString() ?? '',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textSecondary, height: 1.35),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
               children: [
+                for (final skill in List<String>.from(
+                  project['skills'] ?? const <String>[],
+                ))
+                  StudentTag(skill),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(
+                  Icons.payments_outlined,
+                  size: 16,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 6),
                 Text(
-                  '${project['budget']} • ${project['duration']}',
+                  '${project['budget']} · ${project['duration']}',
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  'View Details',
-                  style: TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
+                const Spacer(),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.accent,
+                  size: 19,
                 ),
               ],
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
-
-

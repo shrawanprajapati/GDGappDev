@@ -3,7 +3,7 @@ import 'app_colors.dart';
 import 'session_service.dart';
 
 class RoleGuard extends StatelessWidget {
-  RoleGuard({super.key, required this.allowedRole, required this.child});
+  const RoleGuard({super.key, required this.allowedRole, required this.child});
   final String allowedRole;
   final Widget child;
   @override

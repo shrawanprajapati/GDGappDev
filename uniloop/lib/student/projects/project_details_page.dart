@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../core/data/mock_store.dart';
-import '../../core/data/student_profile.dart';
+import '../data/student_supabase_service.dart';
+import '../profile/edit_profile_page.dart';
+import '../student_ui.dart';
 
 class ProjectDetailsPage extends StatelessWidget {
   final Map<String, dynamic> projectData;
@@ -21,8 +22,18 @@ class ProjectDetailsPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            StudentHeroCard(
+              eyebrow:
+                  projectData['type']?.toString().toUpperCase() ?? 'PROJECT',
+              title: projectData['title']?.toString() ?? 'Project details',
+              subtitle:
+                  'A clear brief is the first step toward meaningful work.',
+              image: 'assets/student/student_workspace_hero.png',
+              icon: Icons.rocket_launch_outlined,
+            ),
+            SizedBox(height: 22),
             Text(
-              projectData['type'].toUpperCase(),
+              projectData['type']?.toString().toUpperCase() ?? 'PROJECT',
               style: TextStyle(
                 color: AppColors.accent,
                 fontSize: 14,
@@ -161,28 +172,10 @@ class ProjectDetailsPage extends StatelessWidget {
 
             SizedBox(height: 40),
 
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                onPressed: () {
-                  _showApplyDialog(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: Text(
-                  'Apply for this Project',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+            StudentGradientButton(
+              label: 'Apply for this Project',
+              icon: Icons.send_rounded,
+              onPressed: () => _showApplyDialog(context),
             ),
             SizedBox(height: 20),
           ],
@@ -230,9 +223,11 @@ class ProjectDetailsPage extends StatelessWidget {
   }
 
   void _showApplyDialog(BuildContext context) {
-    final resume = resumeLink(MockStore.instance.currentUser?['resumeName']);
-    bool includeResume = false;
-    String note = '';
+    final pageContext = context;
+    final coverNote = TextEditingController();
+    final service = StudentSupabaseService(
+      StudentSessionScope.maybeOf(context)?.client,
+    );
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -241,7 +236,7 @@ class ProjectDetailsPage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return SingleChildScrollView(
+        return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
             left: 20,
@@ -262,7 +257,7 @@ class ProjectDetailsPage extends StatelessWidget {
               ),
               SizedBox(height: 8),
               Text(
-                'Write a short cover letter for the project.',
+                'Write a short cover letter or upload your team resume.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               SizedBox(height: 16),
@@ -273,7 +268,7 @@ class ProjectDetailsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: TextField(
-                  onChanged: (value) => note = value.trim(),
+                  controller: coverNote,
                   maxLines: 4,
                   style: TextStyle(color: AppColors.textPrimary),
                   decoration: InputDecoration(
@@ -286,46 +281,67 @@ class ProjectDetailsPage extends StatelessWidget {
               ),
               SizedBox(height: 16),
 
-              if (resume != null)
-                StatefulBuilder(
-                  builder: (context, refresh) => CheckboxListTile(
-                    title: const Text('Include my Drive resume link'),
-                    value: includeResume,
-                    onChanged: (value) =>
-                        refresh(() => includeResume = value == true),
-                  ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    pageContext,
+                    MaterialPageRoute(builder: (_) => EditProfilePage()),
+                  );
+                },
+                icon: Icon(Icons.attach_file, color: AppColors.accent),
+                label: Text(
+                  'Attach Resume / Portfolio',
+                  style: TextStyle(color: AppColors.accent),
                 ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: AppColors.accent),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  minimumSize: Size(double.infinity, 50),
+                ),
+              ),
               SizedBox(height: 20),
 
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: () {
-                    MockStore.instance.addApplication({
-                      'id': DateTime.now().microsecondsSinceEpoch.toString(),
-                      'projectTitle': projectData['title'],
-                      'studentId':
-                          MockStore.instance.currentUserId ?? 'student-1',
-                      'status': 'Pending',
-                      'coverNote': note,
-                      if (includeResume && resume != null)
-                        'resumeLink': resume.toString(),
-                    });
-                    MockStore.instance.addReminder({
-                      'title': 'Follow up on application',
-                      'detail': projectData['title'],
-                      'date': 'In 3 days',
-                      'done': false,
-                      'kind': 'Form',
-                    });
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Application Submitted Successfully!'),
-                        backgroundColor: AppColors.accent,
-                      ),
-                    );
+                  onPressed: () async {
+                    try {
+                      await service.applyToProject(
+                        projectId:
+                            projectData['id']?.toString() ??
+                            projectData['title'].toString(),
+                        coverNote: coverNote.text.trim().isEmpty
+                            ? 'Interested in contributing to this project.'
+                            : coverNote.text.trim(),
+                      );
+                      await service.addReminder(
+                        title: 'Follow up on application',
+                        detail: projectData['title'].toString(),
+                        kind: 'Form',
+                      );
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Application submitted successfully.'),
+                        ),
+                      );
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not submit the application. Please retry.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -348,6 +364,6 @@ class ProjectDetailsPage extends StatelessWidget {
           ),
         );
       },
-    );
+    ).whenComplete(coverNote.dispose);
   }
 }

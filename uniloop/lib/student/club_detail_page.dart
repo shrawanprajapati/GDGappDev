@@ -8,10 +8,12 @@ class ClubDetailPage extends StatelessWidget {
     super.key,
     required this.clubData,
     this.client,
+    this.localPreview = false,
     this.campus = 'IIT Indore',
   });
   final Map<String, dynamic> clubData;
   final SupabaseClient? client;
+  final bool localPreview;
   final String campus;
 
   @override
@@ -25,6 +27,7 @@ class ClubDetailPage extends StatelessWidget {
     }
     return ClubLive(
       client: client,
+      localRow: localPreview ? clubData : null,
       id: id == 'gdg' ? gdgId : id,
       campus: campus,
     );

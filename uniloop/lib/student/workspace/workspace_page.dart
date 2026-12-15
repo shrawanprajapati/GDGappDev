@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../core/data/mock_store.dart';
+import '../data/student_supabase_service.dart';
+import '../student_ui.dart';
 import 'project_history_page.dart';
 
 class WorkspacePage extends StatefulWidget {
   final Map<String, dynamic> projectData;
-  WorkspacePage({super.key, required this.projectData});
+  const WorkspacePage({super.key, required this.projectData});
 
   @override
   State<WorkspacePage> createState() => _WorkspacePageState();
@@ -14,6 +15,18 @@ class WorkspacePage extends StatefulWidget {
 class _WorkspacePageState extends State<WorkspacePage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late StudentSupabaseService service;
+  bool serviceLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (serviceLoaded) return;
+    serviceLoaded = true;
+    service = StudentSupabaseService(
+      StudentSessionScope.maybeOf(context)?.client,
+    );
+  }
 
   // Dummy Tasks
   final List<Map<String, dynamic>> tasks = [
@@ -119,6 +132,16 @@ class _WorkspacePageState extends State<WorkspacePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                StudentHeroCard(
+                  eyebrow: 'ACTIVE WORKSPACE',
+                  title:
+                      widget.projectData['title']?.toString() ?? 'Your project',
+                  subtitle:
+                      'Turn small tasks into a finished project with your team.',
+                  image: 'assets/student/student_workspace_hero.png',
+                  icon: Icons.rocket_launch_outlined,
+                ),
+                SizedBox(height: 22),
                 Text(
                   widget.projectData['title'],
                   style: TextStyle(
@@ -284,7 +307,9 @@ class _WorkspacePageState extends State<WorkspacePage>
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Row(
         children: [
@@ -420,7 +445,9 @@ class _WorkspacePageState extends State<WorkspacePage>
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+        border: Border.all(
+          color: AppColors.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +536,9 @@ class _WorkspacePageState extends State<WorkspacePage>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.surface,
                   foregroundColor: AppColors.textPrimary,
-                  side: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.12)),
+                  side: BorderSide(
+                    color: AppColors.textPrimary.withValues(alpha: 0.12),
+                  ),
                 ),
                 child: Text('Submit Deliverable'),
               ),
@@ -613,8 +642,11 @@ class _WorkspacePageState extends State<WorkspacePage>
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (titleController.text.trim().isEmpty) return;
+                    final normalizedPriority = priority == 'Medium'
+                        ? 'Med'
+                        : priority;
                     final newTask = {
                       'title': titleController.text.trim(),
                       'assignedTo': assignee,
@@ -622,10 +654,18 @@ class _WorkspacePageState extends State<WorkspacePage>
                       'due': dueDate == null
                           ? 'Not set'
                           : '${dueDate!.day}/${dueDate!.month}',
-                      'priority': priority,
+                      'priority': normalizedPriority,
                     };
+                    await service.addTask(
+                      title: titleController.text.trim(),
+                      assignedTo: assignee,
+                      priority: normalizedPriority,
+                      dueDate: dueDate,
+                      projectId: widget.projectData['id']?.toString(),
+                      teamId: widget.projectData['teamId']?.toString(),
+                    );
+                    if (!mounted || !sheetContext.mounted) return;
                     setState(() => tasks.add(newTask));
-                    MockStore.instance.addTask(newTask);
                     Navigator.pop(sheetContext);
                   },
                   style: ElevatedButton.styleFrom(
@@ -683,19 +723,22 @@ class _WorkspacePageState extends State<WorkspacePage>
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   if (controller.text.trim().isEmpty) return;
-                  final milestone = {
-                    'title': 'Workspace milestone',
-                    'status': 'Pending Review',
-                    'submission': controller.text.trim(),
-                  };
-                  setState(
-                    () => milestones.firstWhere(
-                      (item) => item['status'] == 'Upcoming',
-                    )['status'] = 'Pending Review',
+                  await service.submitMilestone(
+                    title: 'Workspace milestone',
+                    link: controller.text.trim(),
+                    notes: controller.text.trim(),
+                    projectId: widget.projectData['id']?.toString(),
+                    teamId: widget.projectData['teamId']?.toString(),
                   );
-                  MockStore.instance.addMilestone(milestone);
+                  if (!mounted || !sheetContext.mounted) return;
+                  final upcoming = milestones.where(
+                    (item) => item['status'] == 'Upcoming',
+                  );
+                  if (upcoming.isNotEmpty) {
+                    setState(() => upcoming.first['status'] = 'Pending Review');
+                  }
                   Navigator.pop(sheetContext);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Milestone submitted for review.')),
@@ -754,13 +797,14 @@ class _WorkspacePageState extends State<WorkspacePage>
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   if (controller.text.trim().isEmpty) return;
-                  MockStore.instance.addReport({
-                    'type': 'Workspace Issue',
-                    'description': controller.text.trim(),
-                    'status': 'Pending',
-                  });
+                  await service.reportIssue(
+                    title: 'Workspace Issue',
+                    detail: controller.text.trim(),
+                    projectId: widget.projectData['id']?.toString(),
+                  );
+                  if (!mounted || !sheetContext.mounted) return;
                   Navigator.pop(sheetContext);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -790,150 +834,176 @@ class _WorkspacePageState extends State<WorkspacePage>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.7,
-            child: Column(
+      builder: (_) => const _DiscussionSheet(),
+    );
+  }
+}
+
+class _DiscussionSheet extends StatefulWidget {
+  const _DiscussionSheet();
+
+  @override
+  State<_DiscussionSheet> createState() => _DiscussionSheetState();
+}
+
+class _DiscussionSheetState extends State<_DiscussionSheet> {
+  final controller = TextEditingController();
+  final messages = <Map<String, dynamic>>[
+    {
+      'sender': 'Rahul',
+      'text': 'Hey team, I finished the Flutter project setup.',
+      'mine': false,
+    },
+    {
+      'sender': 'You',
+      'text': 'Great! I am working on the Google Maps API now.',
+      'mine': true,
+    },
+    {
+      'sender': 'Priya',
+      'text': 'Let me know if you need help with the UI design.',
+      'mine': false,
+    },
+  ];
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.7,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
               children: [
-                // Header
-                Container(
-                  padding: EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AppColors.textPrimary.withValues(alpha: 0.12))),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.forum, color: AppColors.accent),
-                      SizedBox(width: 12),
-                      Text(
-                        'Team Discussion',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Spacer(),
-                      IconButton(
-                        icon: Icon(Icons.close, color: AppColors.textSecondary),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
+                Icon(Icons.forum, color: AppColors.accent),
+                const SizedBox(width: 12),
+                Text(
+                  'Team Discussion',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-
-                // Messages
+                const Spacer(),
+                IconButton(
+                  icon: Icon(Icons.close, color: AppColors.textSecondary),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            color: AppColors.textPrimary.withValues(alpha: .12),
+            height: 1,
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(20),
+              itemCount: messages.length,
+              itemBuilder: (_, index) {
+                final message = messages[index];
+                final mine = message['mine'] == true;
+                return _chatMessage(
+                  '${message['sender']}',
+                  '${message['text']}',
+                  mine,
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
                 Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.all(20),
-                    children: [
-                      _buildChatMessage(
-                        'Rahul',
-                        'Hey team, I finished the Flutter project setup.',
-                        false,
+                  child: TextField(
+                    controller: controller,
+                    style: TextStyle(color: AppColors.textPrimary),
+                    decoration: InputDecoration(
+                      hintText: 'Type a message...',
+                      hintStyle: TextStyle(color: AppColors.textSecondary),
+                      filled: true,
+                      fillColor: AppColors.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
                       ),
-                      _buildChatMessage(
-                        'You',
-                        'Great! I am working on the Google Maps API now.',
-                        true,
-                      ),
-                      _buildChatMessage(
-                        'Priya',
-                        'Let me know if you need help with the UI design.',
-                        false,
-                      ),
-                    ],
+                    ),
+                    onSubmitted: (_) => _send(),
                   ),
                 ),
-
-                // Input
-                Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: AppColors.background,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: TextField(
-                            style: TextStyle(color: AppColors.textPrimary),
-                            decoration: InputDecoration(
-                              hintText: 'Type a message...',
-                              hintStyle: TextStyle(
-                                color: AppColors.textSecondary,
-                              ),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      CircleAvatar(
-                        backgroundColor: AppColors.primary,
-                        child: IconButton(
-                          icon: Icon(Icons.send, color: Colors.white, size: 20),
-                          onPressed: () {},
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 8),
+                CircleAvatar(
+                  backgroundColor: AppColors.primary,
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.send,
+                      color: AppColors.textPrimary,
+                      size: 20,
+                    ),
+                    onPressed: _send,
                   ),
                 ),
               ],
             ),
           ),
-        );
-      },
-    );
+        ],
+      ),
+    ),
+  );
+
+  void _send() {
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      messages.add({'sender': 'You', 'text': text, 'mine': true});
+      controller.clear();
+    });
   }
 
-  Widget _buildChatMessage(String sender, String message, bool isMe) {
-    return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 16),
-        constraints: BoxConstraints(maxWidth: 250),
-        padding: EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isMe ? AppColors.primary : AppColors.background,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
-            bottomRight: isMe ? Radius.circular(0) : Radius.circular(16),
-            bottomLeft: isMe ? Radius.circular(16) : Radius.circular(0),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!isMe)
-              Text(
-                sender,
-                style: TextStyle(
-                  color: AppColors.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            SizedBox(height: 4),
-            Text(
-              message,
-              style: TextStyle(
-                color: isMe ? Colors.white : AppColors.textPrimary,
-                fontSize: 14,
-              ),
-            ),
-          ],
+  Widget _chatMessage(String sender, String message, bool isMe) => Align(
+    alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      constraints: const BoxConstraints(maxWidth: 250),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isMe ? AppColors.primary : AppColors.background,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(16),
+          topRight: const Radius.circular(16),
+          bottomRight: Radius.circular(isMe ? 0 : 16),
+          bottomLeft: Radius.circular(isMe ? 16 : 0),
         ),
       ),
-    );
-  }
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isMe)
+            Text(
+              sender,
+              style: TextStyle(
+                color: AppColors.accent,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
+          ),
+        ],
+      ),
+    ),
+  );
 }
-
-

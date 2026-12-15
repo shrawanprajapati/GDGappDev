@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../club/club_live.dart';
 import '../club/themes/club_style.dart';
 import '../club/themes/club_theme_config.dart';
+import '../club/club_directory_data.dart';
 import 'club_detail_page.dart';
 
 class CampusCouncils extends StatelessWidget {
@@ -21,9 +22,33 @@ class CampusCouncils extends StatelessWidget {
     final backend = client;
     final id = collegeId;
     if (backend == null || id == null) {
-      return const ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text('Sign in to view campus clubs'),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('IIT Indore Gymkhana · demo directory'),
+          ),
+          for (final council in officialCouncilDirectory)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                ClubStyle.resolve(council['theme_id']).icon,
+                color: ClubStyle.resolve(council['theme_id']).accent(context),
+              ),
+              title: Text(council['name'] as String),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DemoCouncilDirectory(
+                    councilId: council['id'] as String,
+                    campus: campus,
+                  ),
+                ),
+              ),
+            ),
+        ],
       );
     }
     return _DirectoryStream(
@@ -56,6 +81,33 @@ class CampusCouncils extends StatelessWidget {
               },
             ),
         ],
+      ),
+    );
+  }
+}
+
+class DemoCouncilDirectory extends StatelessWidget {
+  const DemoCouncilDirectory({
+    super.key,
+    required this.councilId,
+    required this.campus,
+  });
+
+  final String councilId;
+  final String campus;
+
+  @override
+  Widget build(BuildContext context) {
+    final council = officialCouncilDirectory.firstWhere(
+      (row) => row['id'] == councilId,
+    );
+    final clubs = officialClubDirectory
+        .where((row) => row['council_id'] == councilId)
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Clubs & councils')),
+      body: SafeArea(
+        child: CouncilClubsPage(council: council, clubs: clubs, campus: campus),
       ),
     );
   }
@@ -226,6 +278,7 @@ class CouncilClubsPage extends StatelessWidget {
                             MaterialPageRoute(
                               builder: (_) => ClubLive(
                                 client: client,
+                                localRow: council,
                                 id: council['id'],
                                 kind: PageKind.council,
                                 campus: campus,
@@ -311,8 +364,12 @@ class CouncilClubsPage extends StatelessWidget {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                ClubDetailPage(client: client, clubData: club, campus: campus),
+            builder: (_) => ClubDetailPage(
+              client: client,
+              clubData: club,
+              campus: campus,
+              localPreview: client == null,
+            ),
           ),
         ),
         child: Padding(

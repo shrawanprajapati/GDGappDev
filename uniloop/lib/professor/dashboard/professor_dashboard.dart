@@ -5,7 +5,7 @@ import '../projects/prof_projects_tab.dart';
 import '../profile/prof_profile_tab.dart';
 
 class ProfessorDashboard extends StatefulWidget {
-  ProfessorDashboard({super.key});
+  const ProfessorDashboard({super.key});
 
   @override
   State<ProfessorDashboard> createState() => _ProfessorDashboardState();

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 class AlumniDashboard extends StatefulWidget {
-  AlumniDashboard({super.key});
+  const AlumniDashboard({super.key});
   @override
   State<AlumniDashboard> createState() => _AlumniDashboardState();
 }
@@ -241,7 +241,7 @@ class _AlumniDashboardState extends State<AlumniDashboard> {
 }
 
 class _JobForm extends StatefulWidget {
-  _JobForm({required this.onSubmit});
+  const _JobForm({required this.onSubmit});
   final ValueChanged<Map<String, String>> onSubmit;
   @override
   State<_JobForm> createState() => _JobFormState();

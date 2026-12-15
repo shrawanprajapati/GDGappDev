@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../student_ui.dart';
 
 class ProjectHistoryPage extends StatelessWidget {
-  ProjectHistoryPage({super.key, required this.projectTitle});
+  const ProjectHistoryPage({super.key, required this.projectTitle});
   final String projectTitle;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -21,6 +22,14 @@ class ProjectHistoryPage extends StatelessWidget {
     body: ListView(
       padding: EdgeInsets.all(20),
       children: [
+        StudentHeroCard(
+          eyebrow: 'PROJECT TIMELINE',
+          title: 'Every step counts.',
+          subtitle: 'A simple record of how your team moved the work forward.',
+          image: 'assets/student/student_workspace_hero.png',
+          icon: Icons.timeline_rounded,
+        ),
+        SizedBox(height: 22),
         Text(
           projectTitle,
           style: TextStyle(

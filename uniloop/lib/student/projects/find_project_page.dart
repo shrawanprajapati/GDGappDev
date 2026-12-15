@@ -3,7 +3,7 @@ import '../../core/app_colors.dart';
 import 'project_list_page.dart';
 
 class FindProjectPage extends StatelessWidget {
-  FindProjectPage({super.key});
+  const FindProjectPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +112,9 @@ class FindProjectPage extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: AppColors.textPrimary.withValues(alpha: 0.08),
+          ),
         ),
         child: Row(
           children: [
@@ -159,5 +161,3 @@ class FindProjectPage extends StatelessWidget {
     );
   }
 }
-
-

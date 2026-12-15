@@ -8,12 +8,14 @@ class ClubEventsTab extends StatelessWidget {
   const ClubEventsTab({
     super.key,
     required this.client,
+    this.localRow,
     required this.id,
     required this.kind,
     required this.campus,
     required this.addEvent,
   });
-  final SupabaseClient client;
+  final SupabaseClient? client;
+  final Map<String, dynamic>? localRow;
   final String id, campus;
   final PageKind kind;
   final VoidCallback addEvent;
@@ -21,6 +23,7 @@ class ClubEventsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClubLive(
     client: client,
+    localRow: localRow,
     id: id,
     kind: kind,
     campus: campus,

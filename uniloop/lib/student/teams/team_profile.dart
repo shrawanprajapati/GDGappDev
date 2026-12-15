@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 class TeamProfilePage extends StatefulWidget {
-  TeamProfilePage({super.key});
+  const TeamProfilePage({super.key, this.team});
+  final Map<String, dynamic>? team;
 
   @override
   State<TeamProfilePage> createState() => _TeamProfilePageState();
@@ -18,6 +19,15 @@ class _TeamProfilePageState extends State<TeamProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final team = widget.team ?? const <String, dynamic>{};
+    final teamName = team['name']?.toString() ?? 'Vishwakarma Award Team';
+    final projectName =
+        team['project']?.toString() ??
+        team['project_name']?.toString() ??
+        'Campus innovation project';
+    final skills = List<String>.from(
+      team['skills'] ?? const ['Flutter', 'Dart', 'UI/UX Design', 'APIs'],
+    );
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -42,7 +52,7 @@ class _TeamProfilePageState extends State<TeamProfilePage> {
           SizedBox(height: 14),
           Center(
             child: Text(
-              'Vishwakarma Award Team',
+              teamName,
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 22,
@@ -62,7 +72,7 @@ class _TeamProfilePageState extends State<TeamProfilePage> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: ['Flutter', 'Dart', 'UI/UX Design', 'Python', 'APIs']
+              children: skills
                   .map(
                     (skill) => Chip(
                       label: Text(
@@ -105,7 +115,7 @@ class _TeamProfilePageState extends State<TeamProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Campus Navigation App',
+                  projectName,
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w600,

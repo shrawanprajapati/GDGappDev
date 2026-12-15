@@ -134,12 +134,24 @@ class _ClubEditorState extends State<ClubEditor> {
       setState(() => problem = 'Each social link needs a different label.');
       return null;
     }
+    final events = [
+      for (final item in groups['events']!)
+        {
+          ...item,
+          'id': item['id']?.trim().isNotEmpty == true
+              ? item['id']
+              : 'event-${DateTime.now().microsecondsSinceEpoch}',
+        },
+    ];
+    groups['events']!
+      ..clear()
+      ..addAll([for (final event in events) Map<String, String>.from(event)]);
     return {
       'name': name.trim(),
       'theme_id': themeId,
       'description': description.trim(),
       'team': groups['team'],
-      'events': groups['events'],
+      'events': events,
       'links': links,
       'highlights': [
         for (final item in groups['highlights']!) item['highlight'],
@@ -168,6 +180,15 @@ class _ClubEditorState extends State<ClubEditor> {
   Future<void> publish() async {
     final changes = draft();
     if (changes == null) return;
+    for (final item in changes['events'] as List) {
+      if (_parseEventStart(Map<String, dynamic>.from(item)) == null) {
+        setState(
+          () => problem =
+              'Use a valid event date such as 16/12/2026 and time such as 5:00 PM.',
+        );
+        return;
+      }
+    }
     setState(() {
       saving = true;
       problem = null;
@@ -187,9 +208,25 @@ class _ClubEditorState extends State<ClubEditor> {
               'The page changed or access was removed. Reopen the page before editing.',
         );
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Page published.')));
+        var feedSynced = true;
+        try {
+          await _syncStudentEvents([
+            for (final item in changes['events'] as List)
+              Map<String, dynamic>.from(item),
+          ]);
+        } catch (_) {
+          feedSynced = false;
+        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              feedSynced
+                  ? 'Page published. Students can now see these events.'
+                  : 'Page saved, but the student event feed could not sync. Publish again after checking your connection.',
+            ),
+          ),
+        );
         Navigator.pop(context);
       }
     } catch (_) {
@@ -202,6 +239,141 @@ class _ClubEditorState extends State<ClubEditor> {
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  Future<void> _syncStudentEvents(List<Map<String, dynamic>> events) async {
+    final userId = widget.client.auth.currentUser?.id;
+    if (userId == null) throw StateError('No active session');
+
+    final sourceKind = widget.kind.name;
+    final sourceId = widget.row['id'].toString();
+    final sourceName = name.trim();
+    final rows = <Map<String, dynamic>>[];
+    for (final event in events) {
+      final startsAt = _parseEventStart(event);
+      if (startsAt == null) {
+        throw FormatException(
+          'Use a valid date such as DD/MM/YYYY and time such as 5:00 PM.',
+        );
+      }
+      final rawId = event['id']?.toString().trim();
+      if (rawId == null || rawId.isEmpty) throw StateError('Event id missing');
+      rows.add({
+        'id': 'club-event-$sourceKind-$sourceId-$rawId',
+        'title': event['title']?.toString().trim() ?? '',
+        'description': event['description']?.toString().trim() ?? '',
+        'category': event['category']?.toString().trim().isNotEmpty == true
+            ? event['category'].toString().trim()
+            : 'Campus',
+        'venue': event['venue']?.toString().trim().isNotEmpty == true
+            ? event['venue'].toString().trim()
+            : 'Campus',
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        'registration_url': event['url']?.toString().trim() ?? '',
+        'organizer_id': userId,
+        'source_page_id': sourceId,
+        'source_page_kind': sourceKind,
+        'source_page_name': sourceName,
+      });
+    }
+
+    if (rows.isNotEmpty) {
+      await widget.client.from('student_events').upsert(rows, onConflict: 'id');
+    }
+
+    final existing = await widget.client
+        .from('student_events')
+        .select('id')
+        .eq('source_page_id', sourceId)
+        .eq('source_page_kind', sourceKind);
+    final currentIds = {for (final row in rows) row['id'] as String};
+    for (final row in existing) {
+      final id = row['id']?.toString();
+      if (id != null && !currentIds.contains(id)) {
+        await widget.client.from('student_events').delete().eq('id', id);
+      }
+    }
+  }
+
+  DateTime? _parseEventStart(Map<String, dynamic> event) {
+    final direct = DateTime.tryParse('${event['starts_at'] ?? ''}');
+    if (direct != null) return direct;
+
+    final dateText = event['date']?.toString().trim() ?? '';
+    final isoDate = DateTime.tryParse(dateText);
+    final dateMatch = RegExp(
+      r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$',
+    ).firstMatch(dateText);
+    int? day;
+    int? month;
+    int? year;
+    if (isoDate != null && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dateText)) {
+      day = isoDate.day;
+      month = isoDate.month;
+      year = isoDate.year;
+    } else if (dateMatch != null) {
+      day = int.tryParse(dateMatch.group(1)!);
+      month = int.tryParse(dateMatch.group(2)!);
+      year = int.tryParse(dateMatch.group(3)!);
+    } else {
+      final named = RegExp(
+        r'^(\d{1,2})\s+([A-Za-z]{3,9})\s*,?\s*(\d{4})$',
+      ).firstMatch(dateText);
+      if (named != null) {
+        day = int.tryParse(named.group(1)!);
+        month = _monthNumber(named.group(2)!);
+        year = int.tryParse(named.group(3)!);
+      }
+    }
+    if (day == null || month == null || year == null) return null;
+
+    final timeText = event['time']?.toString().trim() ?? '';
+    final timeMatch = RegExp(
+      r'^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$',
+      caseSensitive: false,
+    ).firstMatch(timeText);
+    if (timeMatch == null) return null;
+    var hour = int.tryParse(timeMatch.group(1)!);
+    final minute = int.tryParse(timeMatch.group(2) ?? '0');
+    final meridiem = timeMatch.group(3)?.toLowerCase();
+    if (hour == null || minute == null || minute > 59) return null;
+    if (meridiem != null) {
+      if (hour < 1 || hour > 12) return null;
+      if (meridiem == 'pm' && hour != 12) hour += 12;
+      if (meridiem == 'am' && hour == 12) hour = 0;
+    } else if (hour > 23) {
+      return null;
+    }
+    try {
+      final value = DateTime(year, month, day, hour, minute);
+      if (value.year != year || value.month != month || value.day != day) {
+        return null;
+      }
+      return value;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _monthNumber(String value) {
+    const months = [
+      'jan',
+      'feb',
+      'mar',
+      'apr',
+      'may',
+      'jun',
+      'jul',
+      'aug',
+      'sep',
+      'oct',
+      'nov',
+      'dec',
+    ];
+    final index = months.indexWhere(
+      (month) => value.toLowerCase().startsWith(month),
+    );
+    return index < 0 ? null : index + 1;
   }
 
   Widget field(

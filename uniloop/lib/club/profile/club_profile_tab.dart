@@ -8,15 +8,22 @@ class ClubProfileTab extends StatelessWidget {
   const ClubProfileTab({
     super.key,
     this.client,
+    this.localRow,
     required this.id,
     required this.kind,
     required this.campus,
   });
   final SupabaseClient? client;
+  final Map<String, dynamic>? localRow;
   final String id, campus;
   final PageKind kind;
 
   @override
-  Widget build(BuildContext context) =>
-      ClubLive(client: client, id: id, kind: kind, campus: campus);
+  Widget build(BuildContext context) => ClubLive(
+    client: client,
+    localRow: localRow,
+    id: id,
+    kind: kind,
+    campus: campus,
+  );
 }

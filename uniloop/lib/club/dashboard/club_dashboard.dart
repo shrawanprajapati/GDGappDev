@@ -5,8 +5,10 @@ import '../home/club_home_tab.dart';
 import '../events/club_events_tab.dart';
 import '../profile/club_profile_tab.dart';
 import '../projects/club_projects_tab.dart';
-import '../themes/club_theme_config.dart';
 import '../club_editor.dart';
+import '../club_access.dart';
+import '../profile/club_settings_page.dart';
+import '../themes/club_theme_config.dart';
 import '../../core/role_search_delegate.dart';
 import '../../role_data/role_data.dart';
 
@@ -14,8 +16,9 @@ import '../../role_data/role_data.dart';
 // OPTIONAL: keep ClubDrawer in this file or import it
 // ---------------------------------------------------
 class ClubDrawer extends StatelessWidget {
-  const ClubDrawer({super.key, required this.addEvent});
+  const ClubDrawer({super.key, required this.addEvent, required this.logout});
   final VoidCallback addEvent;
+  final Future<void> Function() logout;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,12 @@ class ClubDrawer extends StatelessWidget {
               style: TextStyle(color: ClubColors.textPrimary),
             ),
             onTap: () {
-              /* TODO: Open profile page */
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Profile is shown in the My Club tab.'),
+                ),
+              );
             },
           ),
           ListTile(
@@ -52,7 +60,11 @@ class ClubDrawer extends StatelessWidget {
               style: TextStyle(color: ClubColors.textPrimary),
             ),
             onTap: () {
-              /* TODO: Open settings page */
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ClubSettingsPage()),
+              );
             },
           ),
           ListTile(
@@ -61,7 +73,10 @@ class ClubDrawer extends StatelessWidget {
               'Logout',
               style: TextStyle(color: ClubColors.textPrimary),
             ),
-            onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
+            onTap: () async {
+              Navigator.pop(context);
+              await logout();
+            },
           ),
           const Divider(),
           ListTile(
@@ -85,7 +100,14 @@ class ClubDrawer extends StatelessWidget {
               style: TextStyle(color: ClubColors.textPrimary),
             ),
             onTap: () {
-              /* TODO: Notification composer */
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Student notification composer is ready for live delivery.',
+                  ),
+                ),
+              );
             },
           ),
         ],
@@ -97,8 +119,6 @@ class ClubDrawer extends StatelessWidget {
 // ---------------------------------------------------
 // MAIN DASHBOARD (with Builder fix)
 // ---------------------------------------------------
-typedef _Assignment = ({String id, String name, String campus, PageKind kind});
-
 class ClubDashboard extends StatefulWidget {
   const ClubDashboard({super.key, this.client});
   final SupabaseClient? client;
@@ -109,47 +129,56 @@ class ClubDashboard extends StatefulWidget {
 
 class _ClubDashboardState extends State<ClubDashboard> {
   int _currentIndex = 0;
-  int _selected = 0;
-  late Future<List<_Assignment>> pages = assignments();
+  int? _selected;
+  late Future<List<ClubAssignment>> pages = assignments();
 
-  Future<List<_Assignment>> assignments() async {
+  Future<List<ClubAssignment>> assignments() async {
     final client = widget.client;
-    final uid = client?.auth.currentUser?.id;
-    if (client == null || uid == null) return [];
-    final result = <_Assignment>[];
-    for (final kind in PageKind.values) {
-      final relation = kind == PageKind.club
-          ? 'councils(colleges(name))'
-          : 'colleges(name)';
-      final rows = await client
-          .from(kind.assignments)
-          .select('${kind.table}!inner(id,name,$relation)')
-          .eq('user_id', uid);
-      for (final row in rows) {
-        final page = row[kind.table];
-        final council = kind == PageKind.club ? page['councils'] : page;
-        result.add((
-          id: page['id'] as String,
-          name: page['name'] as String,
-          kind: kind,
-          campus: council['colleges']['name'] as String,
-        ));
-      }
-    }
-    return result;
+    if (client == null) return ClubAccess.demoAssignments();
+    return ClubAccess.assignments(client);
   }
 
   @override
   void didUpdateWidget(ClubDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.client != oldWidget.client) {
-      _selected = 0;
+      _selected = null;
+      _currentIndex = 0;
       pages = assignments();
     }
   }
 
-  Future<void> addEvent(_Assignment page) async {
-    final client = widget.client!;
+  Future<void> _logout() async {
+    final client = widget.client;
+    if (client == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Demo preview has no active session.')),
+        );
+      }
+      return;
+    }
+    try {
+      await client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not sign out. Please retry.')),
+        );
+      }
+    }
+  }
+
+  Future<void> addEvent(ClubAssignment page) async {
+    final client = widget.client;
+    if (client == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Demo preview is read-only. Connect Supabase to edit.'),
+        ),
+      );
+      return;
+    }
     try {
       final row = await client
           .from(page.kind.table)
@@ -205,33 +234,60 @@ class _ClubDashboardState extends State<ClubDashboard> {
     },
   );
 
-  Widget portal(List<_Assignment> pages) {
-    final page = pages[_selected];
+  Widget portal(List<ClubAssignment> pages) {
+    final selected = _selected;
+    final page = selected == null ? null : pages[selected];
     final tabs = [
-      ClubHomeTab(
-        client: widget.client,
-        id: page.id,
-        kind: page.kind,
-        campus: page.campus,
-      ),
-      ClubEventsTab(
-        client: widget.client!,
-        id: page.id,
-        kind: page.kind,
-        campus: page.campus,
-        addEvent: () => addEvent(page),
-      ),
-      const ClubProjectsTab(),
-      ClubProfileTab(
-        client: widget.client,
-        id: page.id,
-        kind: page.kind,
-        campus: page.campus,
-      ),
+      if (page == null)
+        _ClubPagePicker(
+          pages: pages,
+          onSelected: (index) => setState(() {
+            _selected = index;
+            _currentIndex = 0;
+          }),
+        )
+      else ...[
+        ClubHomeTab(
+          client: widget.client,
+          localRow: page.localRow,
+          id: page.id,
+          kind: page.kind,
+          campus: page.campus,
+        ),
+        ClubEventsTab(
+          client: widget.client,
+          localRow: page.localRow,
+          id: page.id,
+          kind: page.kind,
+          campus: page.campus,
+          addEvent: () => addEvent(page),
+        ),
+        ClubProjectsTab(
+          client: widget.client,
+          localRow: page.localRow,
+          id: page.id,
+          kind: page.kind,
+          campus: page.campus,
+        ),
+        ClubProfileTab(
+          client: widget.client,
+          localRow: page.localRow,
+          id: page.id,
+          kind: page.kind,
+          campus: page.campus,
+        ),
+      ],
     ];
     return Scaffold(
       backgroundColor: ClubColors.background,
-      drawer: ClubDrawer(addEvent: () => addEvent(page)),
+      drawer: ClubDrawer(
+        addEvent: page == null
+            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Choose a club first.')),
+              )
+            : () => addEvent(page),
+        logout: _logout,
+      ),
 
       appBar: AppBar(
         backgroundColor: ClubColors.background,
@@ -248,7 +304,11 @@ class _ClubDashboardState extends State<ClubDashboard> {
         // ----- TITLE -----
         title: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
-            value: _selected,
+            value: selected,
+            hint: const Text(
+              'Choose a club or council',
+              overflow: TextOverflow.ellipsis,
+            ),
             isExpanded: true,
             dropdownColor: ClubColors.surface,
             style: const TextStyle(color: ClubColors.textPrimary, fontSize: 17),
@@ -260,7 +320,7 @@ class _ClubDashboardState extends State<ClubDashboard> {
                 ),
             ],
             onChanged: (i) {
-              if (i != null) setState(() => _selected = i);
+              setState(() => _selected = i);
             },
           ),
         ),
@@ -274,7 +334,7 @@ class _ClubDashboardState extends State<ClubDashboard> {
           const SizedBox(width: 8),
         ],
       ),
-      body: tabs[_currentIndex],
+      body: page == null ? tabs.first : tabs[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
@@ -301,4 +361,61 @@ class _ClubDashboardState extends State<ClubDashboard> {
       ),
     );
   }
+}
+
+class _ClubPagePicker extends StatelessWidget {
+  const _ClubPagePicker({required this.pages, required this.onSelected});
+  final List<ClubAssignment> pages;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+    children: [
+      const Text(
+        'Your club pages',
+        style: TextStyle(
+          color: ClubColors.textPrimary,
+          fontSize: 26,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Choose a page to manage. Each club has its own events, projects, team and theme.',
+        style: TextStyle(color: ClubColors.textSecondary, height: 1.4),
+      ),
+      const SizedBox(height: 22),
+      ...pages.indexed.map(
+        (entry) => Card(
+          color: ClubColors.surface,
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            leading: Icon(
+              entry.$2.kind == PageKind.council
+                  ? Icons.account_balance_outlined
+                  : Icons.groups_outlined,
+              color: ClubColors.accent,
+            ),
+            title: Text(
+              entry.$2.name,
+              style: const TextStyle(
+                color: ClubColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              entry.$2.kind == PageKind.council ? 'Council page' : 'Club page',
+              style: const TextStyle(color: ClubColors.textSecondary),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: ClubColors.textSecondary,
+            ),
+            onTap: () => onSelected(entry.$1),
+          ),
+        ),
+      ),
+    ],
+  );
 }

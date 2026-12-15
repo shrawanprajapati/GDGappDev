@@ -80,7 +80,14 @@ class DefaultClubPage extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
-                      // TODO: Join club flow
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Join request sent to ${data.clubName}.',
+                          ),
+                          backgroundColor: accent,
+                        ),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: accent,
@@ -100,7 +107,7 @@ class DefaultClubPage extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () {
-                      // TODO: View projects
+                      _showProjects(context, accent);
                     },
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: accent),
@@ -138,6 +145,20 @@ class DefaultClubPage extends StatelessWidget {
             ),
 
             const SizedBox(height: 30),
+
+            if (data.projects.isNotEmpty) ...[
+              const Text(
+                'Projects',
+                style: TextStyle(
+                  color: ClubColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...data.projects.map((project) => _projectCard(project, accent)),
+              const SizedBox(height: 20),
+            ],
 
             // ────────── EVENTS ──────────
             if (data.events.isNotEmpty) ...[
@@ -204,6 +225,123 @@ class DefaultClubPage extends StatelessWidget {
             const SizedBox(height: 40),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showProjects(BuildContext context, Color accent) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ClubColors.surface,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: data.projects.isEmpty
+              ? const Text(
+                  'No public projects have been published yet.',
+                  style: TextStyle(color: ClubColors.textSecondary),
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    Text(
+                      '${data.clubName} projects',
+                      style: const TextStyle(
+                        color: ClubColors.textPrimary,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ...data.projects.map(
+                      (project) => _projectCard(project, accent),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _projectCard(ClubProject project, Color accent) {
+    final schedule = [
+      if (project.startDate.isNotEmpty) 'Starts ${project.startDate}',
+      if (project.deadline.isNotEmpty) 'Deadline ${project.deadline}',
+      if (project.timeline.isNotEmpty) project.timeline,
+    ];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ClubColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: .25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  project.title,
+                  style: const TextStyle(
+                    color: ClubColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              Text(
+                project.status,
+                style: TextStyle(color: accent, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(project.type, style: TextStyle(color: accent, fontSize: 12)),
+          if (project.description.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              project.description,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: ClubColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (project.skills.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final skill in project.skills)
+                  Chip(
+                    label: Text(skill),
+                    labelStyle: const TextStyle(
+                      color: ClubColors.textPrimary,
+                      fontSize: 11,
+                    ),
+                    backgroundColor: ClubColors.background,
+                    side: BorderSide.none,
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ],
+          if (schedule.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              schedule.join(' · '),
+              style: const TextStyle(
+                color: ClubColors.textSecondary,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

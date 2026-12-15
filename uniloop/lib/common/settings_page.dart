@@ -71,7 +71,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ListTile(
                 title: const Text('Logout'),
                 leading: Icon(Icons.logout, color: scheme.secondary),
-                onTap: () => LogoutDialog.show(context, signOut: widget.signOut),
+                onTap: () =>
+                    LogoutDialog.show(context, signOut: widget.signOut),
               ),
               ListTile(
                 title: Text(
@@ -128,6 +129,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _presetName(ThemePreset preset) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return 'IIT Indore';
       case ThemePreset.warm:
         return 'Warm campus';
       case ThemePreset.lavender:
@@ -139,6 +142,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _presetDescription(ThemePreset preset) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return 'Institute blue, open white space, and saffron highlights';
       case ThemePreset.warm:
         return 'Terracotta, gold, and cozy espresso';
       case ThemePreset.lavender:
@@ -150,6 +155,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Color _presetColor(ThemePreset preset) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return const Color(0xFF1D5A91);
       case ThemePreset.warm:
         return const Color(0xFFC87552);
       case ThemePreset.lavender:

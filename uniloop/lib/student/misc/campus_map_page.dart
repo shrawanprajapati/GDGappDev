@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../student_ui.dart';
 
 class CampusMapPage extends StatefulWidget {
-  CampusMapPage({super.key});
+  const CampusMapPage({super.key});
   @override
   State<CampusMapPage> createState() => _CampusMapPageState();
 }
@@ -48,6 +49,14 @@ class _CampusMapPageState extends State<CampusMapPage> {
     body: ListView(
       padding: EdgeInsets.all(20),
       children: [
+        StudentHeroCard(
+          eyebrow: 'IIT INDORE CAMPUS',
+          title: 'Make the campus feel familiar.',
+          subtitle: 'Save your favourite places and plan your next stop.',
+          image: 'assets/student/student_home_hero.png',
+          icon: Icons.explore_outlined,
+        ),
+        SizedBox(height: 20),
         Container(
           height: 260,
           decoration: BoxDecoration(

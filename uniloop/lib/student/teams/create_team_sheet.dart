@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../data/student_supabase_service.dart';
+import '../student_ui.dart';
 
 class CreateTeamSheet extends StatefulWidget {
-  CreateTeamSheet({super.key});
+  const CreateTeamSheet({super.key});
 
   @override
   State<CreateTeamSheet> createState() => _CreateTeamSheetState();
@@ -11,6 +13,17 @@ class CreateTeamSheet extends StatefulWidget {
 class _CreateTeamSheetState extends State<CreateTeamSheet> {
   String selectedDept = 'Any';
   String selectedYear = 'Any';
+  final name = TextEditingController();
+  final project = TextEditingController();
+  final skills = TextEditingController();
+
+  @override
+  void dispose() {
+    name.dispose();
+    project.dispose();
+    skills.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,15 +49,15 @@ class _CreateTeamSheetState extends State<CreateTeamSheet> {
           SizedBox(height: 16),
 
           // Team Name
-          _buildInputField('Team Name (e.g., CodeCrafters)'),
+          _buildInputField(name, 'Team Name (e.g., CodeCrafters)'),
           SizedBox(height: 12),
 
           // Project Target
-          _buildInputField('Target Project (e.g., SIH 2024)'),
+          _buildInputField(project, 'Target Project (e.g., SIH 2024)'),
           SizedBox(height: 12),
 
           // Skills Required
-          _buildInputField('Required Skills (comma separated)'),
+          _buildInputField(skills, 'Required Skills (comma separated)'),
           SizedBox(height: 16),
 
           // Dropdowns for Dept & Year
@@ -138,14 +151,43 @@ class _CreateTeamSheetState extends State<CreateTeamSheet> {
             width: double.infinity,
             height: 50,
             child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Team Created Successfully!'),
-                    backgroundColor: AppColors.accent,
-                  ),
+              onPressed: () async {
+                if (name.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Add a name for your team.')),
+                  );
+                  return;
+                }
+                final service = StudentSupabaseService(
+                  StudentSessionScope.maybeOf(context)?.client,
                 );
+                try {
+                  await service.createTeam(
+                    id: 'team-${DateTime.now().microsecondsSinceEpoch}',
+                    name: name.text.trim(),
+                    projectName: project.text.trim(),
+                    skills: skills.text
+                        .split(',')
+                        .map((skill) => skill.trim())
+                        .where((skill) => skill.isNotEmpty)
+                        .toList(),
+                  );
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Team created successfully.')),
+                  );
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Could not create the team. Please retry.',
+                        ),
+                      ),
+                    );
+                  }
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -168,8 +210,9 @@ class _CreateTeamSheetState extends State<CreateTeamSheet> {
     );
   }
 
-  Widget _buildInputField(String hint) {
+  Widget _buildInputField(TextEditingController controller, String hint) {
     return TextField(
+      controller: controller,
       style: TextStyle(color: AppColors.textPrimary),
       decoration: InputDecoration(
         hintText: hint,

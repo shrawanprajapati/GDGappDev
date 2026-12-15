@@ -3,7 +3,7 @@ import '../../core/app_colors.dart';
 import 'create_project_page.dart';
 
 class ProfProjectsTab extends StatelessWidget {
-  ProfProjectsTab({super.key});
+  const ProfProjectsTab({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_colors.dart';
 
 class EmptyState extends StatelessWidget {
-  EmptyState({
+  const EmptyState({
     super.key,
     required this.message,
     this.icon = Icons.inbox_outlined,

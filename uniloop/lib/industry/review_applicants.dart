@@ -23,7 +23,7 @@ class _ApplicantReviewSheet extends StatefulWidget {
   final String projectTitle;
   final List<Map<String, String>> applicants;
 
-  _ApplicantReviewSheet({required this.projectTitle, required this.applicants});
+  const _ApplicantReviewSheet({required this.projectTitle, required this.applicants});
 
   @override
   State<_ApplicantReviewSheet> createState() => _ApplicantReviewSheetState();

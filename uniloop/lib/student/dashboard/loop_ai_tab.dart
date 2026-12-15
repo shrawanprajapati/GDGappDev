@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 import '../../core/data/mock_store.dart';
+import '../student_ui.dart';
 
 class LoopAiTab extends StatelessWidget {
-  LoopAiTab({super.key});
+  const LoopAiTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -66,38 +67,7 @@ class LoopAiTab extends StatelessWidget {
               ),
             ),
 
-            // Input Field
-            Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: AppColors.textPrimary.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        style: TextStyle(color: AppColors.textPrimary),
-                        decoration: InputDecoration(
-                          hintText: 'Ask Loop AI anything...',
-                          hintStyle: TextStyle(color: AppColors.textSecondary),
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.send, color: AppColors.primary),
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const LoopAiComposer(),
           ],
         ),
       ),
@@ -156,4 +126,60 @@ class LoopAiTab extends StatelessWidget {
   }
 }
 
+class LoopAiComposer extends StatefulWidget {
+  const LoopAiComposer({super.key});
 
+  @override
+  State<LoopAiComposer> createState() => _LoopAiComposerState();
+}
+
+class _LoopAiComposerState extends State<LoopAiComposer> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    _controller.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Loop AI is a frontend preview using campus demo data.'),
+      ),
+    );
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(20),
+    child: StudentSurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              onSubmitted: (_) => _send(),
+              style: TextStyle(color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Ask Loop AI anything...',
+                hintStyle: TextStyle(color: AppColors.textSecondary),
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Send',
+            icon: Icon(Icons.send_rounded, color: AppColors.accent),
+            onPressed: _send,
+          ),
+        ],
+      ),
+    ),
+  );
+}

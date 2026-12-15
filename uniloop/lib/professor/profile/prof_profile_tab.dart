@@ -3,7 +3,7 @@ import '../../core/app_colors.dart';
 import '../mentee_list.dart';
 
 class ProfProfileTab extends StatelessWidget {
-  ProfProfileTab({super.key});
+  const ProfProfileTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,13 @@ class ProfProfileTab extends StatelessWidget {
                 ),
                 SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Profile editing is ready for Supabase-backed fields.',
+                      ),
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.surface,
                     foregroundColor: AppColors.accent,

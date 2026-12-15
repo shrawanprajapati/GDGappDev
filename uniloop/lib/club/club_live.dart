@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'themes/club_theme_config.dart';
 import 'themes/club_page_factory.dart';
 import 'club_editor.dart';
+import 'club_access.dart';
 
 class ClubLive extends StatefulWidget {
   const ClubLive({
@@ -12,10 +13,12 @@ class ClubLive extends StatefulWidget {
     required this.id,
     this.kind = PageKind.club,
     this.campus = "IIT Indore",
+    this.localRow,
   });
   final SupabaseClient? client;
   final String id, campus;
   final PageKind kind;
+  final Map<String, dynamic>? localRow;
   final Widget Function(ClubPageData)? tile;
 
   @override
@@ -27,36 +30,39 @@ class _ClubLiveState extends State<ClubLive> {
       .from(widget.kind.table)
       .stream(primaryKey: ['id'])
       .eq('id', widget.id);
-  late Stream<List<PostgrestMap>> stream = watch();
+  Stream<List<PostgrestMap>>? stream;
   late Future<bool> admin = checkAdmin();
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.client != null) stream = watch();
+  }
+
   Future<bool> checkAdmin() async {
-    final client = widget.client!;
-    final uid = client.auth.currentUser?.id;
-    if (uid == null) return false;
-    return await client
-            .from(widget.kind.assignments)
-            .select(widget.kind.foreignKey)
-            .eq(widget.kind.foreignKey, widget.id)
-            .eq('user_id', uid)
-            .maybeSingle() !=
-        null;
+    final client = widget.client;
+    if (client == null) return false;
+    return ClubAccess.isPageAdmin(
+      client: client,
+      kind: widget.kind,
+      id: widget.id,
+    );
   }
 
   @override
   void didUpdateWidget(ClubLive oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.client != widget.client ||
-            oldWidget.id != widget.id ||
-            oldWidget.kind != widget.kind) &&
-        widget.client != null) {
-      stream = watch();
+    if (oldWidget.client != widget.client ||
+        oldWidget.id != widget.id ||
+        oldWidget.kind != widget.kind ||
+        oldWidget.localRow != widget.localRow) {
+      if (widget.client != null) stream = watch();
       admin = checkAdmin();
     }
   }
 
   void refresh() => setState(() {
-    stream = watch();
+    if (widget.client != null) stream = watch();
     admin = checkAdmin();
   });
 
@@ -64,6 +70,12 @@ class _ClubLiveState extends State<ClubLive> {
   Widget build(BuildContext context) {
     final client = widget.client;
     if (client == null) {
+      final row = widget.localRow;
+      if (row != null) {
+        final data = clubDataFromRow(row, campus: widget.campus);
+        if (widget.tile != null) return widget.tile!(data);
+        return ClubPageFactory.buildPage(data: data);
+      }
       const message = Padding(
         padding: EdgeInsets.all(20),
         child: Text(

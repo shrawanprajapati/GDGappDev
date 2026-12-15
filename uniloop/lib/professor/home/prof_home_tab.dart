@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 class ProfHomeTab extends StatelessWidget {
-  ProfHomeTab({super.key});
+  const ProfHomeTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +49,35 @@ class ProfHomeTab extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: AppColors.surface,
+                  builder: (_) => ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      Text(
+                        'All mentorship requests',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Shrawan Prajapati'),
+                        subtitle: Text('ML research · CSE · 2nd Year'),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Priya Singh'),
+                        subtitle: Text('Higher studies · ECE · 3rd Year'),
+                      ),
+                    ],
+                  ),
+                ),
                 child: Text(
                   'View All',
                   style: TextStyle(color: AppColors.accent),
@@ -59,11 +87,13 @@ class ProfHomeTab extends StatelessWidget {
           ),
           SizedBox(height: 10),
           _buildRequestCard(
+            context,
             'Shrawan Prajapati',
             'Needs guidance on ML Research',
             'CSE • 2nd Year',
           ),
           _buildRequestCard(
+            context,
             'Priya Singh',
             'Guidance for higher studies',
             'ECE • 3rd Year',
@@ -103,7 +133,12 @@ class ProfHomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildRequestCard(String name, String request, String year) {
+  Widget _buildRequestCard(
+    BuildContext context,
+    String name,
+    String request,
+    String year,
+  ) {
     return Container(
       margin: EdgeInsets.only(bottom: 12),
       padding: EdgeInsets.all(16),
@@ -141,7 +176,11 @@ class ProfHomeTab extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Mentorship request declined for $name.'),
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     side: BorderSide(color: Colors.redAccent),
                   ),
@@ -154,7 +193,11 @@ class ProfHomeTab extends StatelessWidget {
               SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Mentorship request accepted for $name.'),
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accent,
                   ),

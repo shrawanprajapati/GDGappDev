@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../student_ui.dart';
 
 class AlumniProfilePage extends StatelessWidget {
   final Map<String, dynamic> alumniData;
-  AlumniProfilePage({super.key, required this.alumniData});
+  const AlumniProfilePage({super.key, required this.alumniData});
 
   @override
   Widget build(BuildContext context) {
@@ -18,14 +19,32 @@ class AlumniProfilePage extends StatelessWidget {
         padding: EdgeInsets.all(20.0),
         child: Column(
           children: [
+            StudentHeroCard(
+              eyebrow: 'ALUMNI CONNECTION',
+              title: 'One conversation can change your next step.',
+              subtitle:
+                  'Ask thoughtful questions and build a meaningful connection.',
+              image: 'assets/student/student_alumni_hero.png',
+              icon: Icons.forum_outlined,
+            ),
+            SizedBox(height: 24),
             // Profile Header
             Center(
               child: Column(
                 children: [
                   CircleAvatar(
                     radius: 50,
-                    backgroundImage: NetworkImage(alumniData['image']),
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: AppColors.primary,
+                    child: Text(
+                      '${alumniData['name'] ?? '?'}'.trim().isEmpty
+                          ? '?'
+                          : '${alumniData['name']}'.trim()[0].toUpperCase(),
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 36,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   SizedBox(height: 16),
                   Text(
@@ -63,7 +82,7 @@ class AlumniProfilePage extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: StudentGradientButton(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -72,16 +91,8 @@ class AlumniProfilePage extends StatelessWidget {
                         ),
                       );
                     },
-                    icon: Icon(Icons.handshake_outlined, size: 20),
-                    label: Text('Request Guidance'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                    ),
+                    label: 'Request Guidance',
+                    icon: Icons.handshake_outlined,
                   ),
                 ),
                 SizedBox(width: 12),
@@ -98,7 +109,13 @@ class AlumniProfilePage extends StatelessWidget {
                       Icons.chat_bubble_outline,
                       color: AppColors.accent,
                     ),
-                    onPressed: () {},
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Chat will open when this mentor accepts your request.',
+                        ),
+                      ),
+                    ),
                     padding: EdgeInsets.all(14),
                   ),
                 ),
@@ -173,5 +190,3 @@ class AlumniProfilePage extends StatelessWidget {
     );
   }
 }
-
-

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 
 class MenteeListPage extends StatefulWidget {
-  MenteeListPage({super.key});
+  const MenteeListPage({super.key});
   @override
   State<MenteeListPage> createState() => _MenteeListPageState();
 }

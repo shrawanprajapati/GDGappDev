@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../student_ui.dart';
 import 'workspace_page.dart';
 
 class MyProjectsPage extends StatelessWidget {
-  MyProjectsPage({super.key});
+  const MyProjectsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -52,13 +53,20 @@ class MyProjectsPage extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView.builder(
-        padding: EdgeInsets.all(20),
-        itemCount: myProjects.length,
-        itemBuilder: (context, index) {
-          final project = myProjects[index];
-          return _buildProjectCard(context, project);
-        },
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 36),
+        children: [
+          StudentHeroCard(
+            eyebrow: 'YOUR PROJECTS',
+            title: 'Keep your momentum visible.',
+            subtitle:
+                'Open a workspace whenever you are ready to move the work forward.',
+            image: 'assets/student/student_workspace_hero.png',
+            icon: Icons.track_changes_outlined,
+          ),
+          SizedBox(height: 22),
+          ...myProjects.map((project) => _buildProjectCard(context, project)),
+        ],
       ),
     );
   }
@@ -85,7 +93,9 @@ class MyProjectsPage extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+            border: Border.all(
+              color: AppColors.textPrimary.withValues(alpha: 0.08),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,5 +218,3 @@ class MyProjectsPage extends StatelessWidget {
     );
   }
 }
-
-

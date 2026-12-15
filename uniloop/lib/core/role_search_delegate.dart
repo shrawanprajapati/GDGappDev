@@ -129,7 +129,6 @@ class RoleSearchDelegate extends SearchDelegate<String> {
             style: TextStyle(color: AppColors.textSecondary),
           ),
           onTap: () {
-            // TODO: navigate to a detail page using `item.id` and `item.type`
             close(context, item.title); // simple close for now
           },
         );

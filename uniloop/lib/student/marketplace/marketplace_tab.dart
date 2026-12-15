@@ -1,215 +1,231 @@
 import 'package:flutter/material.dart';
-import '../../core/app_colors.dart';
-import '../projects/find_project_page.dart'; // Direct projects pe le jane ke liye
 
-class MarketplaceTab extends StatelessWidget {
-  MarketplaceTab({super.key});
+import '../../core/app_colors.dart';
+import '../alumni/alumni_list_page.dart';
+import '../data/student_supabase_service.dart';
+import '../projects/find_project_page.dart';
+import '../student_ui.dart';
+import '../teams/student_teams_tab.dart';
+
+class MarketplaceTab extends StatefulWidget {
+  const MarketplaceTab({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(20.0),
+  State<MarketplaceTab> createState() => _MarketplaceTabState();
+}
+
+class _MarketplaceTabState extends State<MarketplaceTab> {
+  late StudentSupabaseService service;
+  List<Map<String, dynamic>> projects = const [];
+  bool loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (loaded) return;
+    loaded = true;
+    service = StudentSupabaseService(
+      StudentSessionScope.maybeOf(context)?.client,
+    );
+    _load();
+  }
+
+  Future<void> _load() async {
+    final value = await service.projects();
+    if (mounted) setState(() => projects = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    color: AppColors.accent,
+    backgroundColor: AppColors.surface,
+    onRefresh: _load,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
+      children: [
+        StudentHeroCard(
+          eyebrow: 'STUDENT MARKETPLACE',
+          title: 'Ideas become real here.',
+          subtitle:
+              'Find projects, collaborators and opportunities that fit your skills.',
+          image: 'assets/student/student_marketplace_hero.png',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FindProjectPage()),
+          ),
+          icon: Icons.explore_rounded,
+        ),
+        const SizedBox(height: 24),
+        StudentSectionTitle('Explore by goal'),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _category(
+                'Projects',
+                Icons.rocket_launch_outlined,
+                AppColors.primary,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => FindProjectPage()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _category(
+                'Teams',
+                Icons.groups_2_outlined,
+                AppColors.accent,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => StudentTeamsTab()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _category(
+                'Mentors',
+                Icons.school_outlined,
+                AppColors.primary,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => AlumniListPage()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        StudentSectionTitle(
+          'Live project feed',
+          action: '${projects.length} available',
+        ),
+        const SizedBox(height: 12),
+        if (projects.isEmpty)
+          const StudentEmptyState(
+            title:
+                'Projects will appear here when campus partners publish them.',
+            icon: Icons.inventory_2_outlined,
+          )
+        else
+          ...projects.take(4).map(_projectTile),
+      ],
+    ),
+  );
+
+  Widget _category(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(20),
+    child: StudentSurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 15),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Marketplace',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .15),
+              shape: BoxShape.circle,
             ),
+            child: Icon(icon, color: color),
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 9),
           Text(
-            'Explore projects, clubs merchandise, and student services.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-          ),
-          SizedBox(height: 24),
-
-          // Categories
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildCategoryCard(
-                context,
-                title: 'Projects',
-                icon: Icons.work_outline,
-                color: AppColors.primary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => FindProjectPage()),
-                  );
-                },
-              ),
-              _buildCategoryCard(
-                context,
-                title: 'Merch',
-                icon: Icons.shopping_bag_outlined,
-                color: Colors.orangeAccent,
-                onTap: () {
-                  // TODO: Merch Page
-                },
-              ),
-              _buildCategoryCard(
-                context,
-                title: 'Services',
-                icon: Icons.handyman_outlined,
-                color: AppColors.accent,
-                onTap: () {
-                  // TODO: Services Page
-                },
-              ),
-            ],
-          ),
-
-          SizedBox(height: 30),
-
-          // Featured Section
-          Text(
-            'Featured Items',
+            label,
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 20,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
-          ),
-          SizedBox(height: 12),
-
-          // Grid of items
-          GridView.count(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: 0.85,
-            children: [
-              _buildMarketplaceCard(
-                title: 'GDG Official Hoodie',
-                price: '₹899',
-                seller: 'GDG Club',
-                icon: Icons.checkroom,
-                color: Colors.blueAccent,
-              ),
-              _buildMarketplaceCard(
-                title: 'Flutter App Template',
-                price: '₹499',
-                seller: 'Rahul (CSE)',
-                icon: Icons.code,
-                color: AppColors.primary,
-              ),
-              _buildMarketplaceCard(
-                title: 'Calculus Notes (PDF)',
-                price: '₹99',
-                seller: 'Priya (Math)',
-                icon: Icons.menu_book,
-                color: Colors.greenAccent,
-              ),
-              _buildMarketplaceCard(
-                title: 'Resume Review',
-                price: 'Free',
-                seller: 'Alumni Network',
-                icon: Icons.description,
-                color: Colors.orangeAccent,
-              ),
-            ],
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _buildCategoryCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 100,
-        padding: EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
+  Widget _projectTile(Map<String, dynamic> project) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: StudentSurfaceCard(
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => FindProjectPage()),
         ),
-        child: Column(
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
           children: [
-            Icon(icon, color: color, size: 28),
-            SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                image: const DecorationImage(
+                  image: AssetImage(
+                    'assets/student/student_marketplace_hero.png',
+                  ),
+                  fit: BoxFit.cover,
+                ),
+              ),
+              child: Icon(
+                Icons.work_outline_rounded,
                 color: AppColors.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          project['title']?.toString() ?? 'Project',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      StudentTag(
+                        project['status']?.toString() ?? 'Open',
+                        color: AppColors.accent,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    project['postedBy']?.toString() ?? 'Campus partner',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${project['budget']} · ${project['duration']}',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildMarketplaceCard({
-    required String title,
-    required String price,
-    required String seller,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.textPrimary.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 28),
-          ),
-          Spacer(),
-          Text(
-            title,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: 4),
-          Text(
-            seller,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
-          SizedBox(height: 8),
-          Text(
-            price,
-            style: TextStyle(
-              color: AppColors.accent,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
-
-

@@ -7,7 +7,7 @@ import '../hiring_pipeline.dart';
 import '../review_applicants.dart';
 
 class IndustryDashboard extends StatefulWidget {
-  IndustryDashboard({super.key});
+  const IndustryDashboard({super.key});
 
   @override
   State<IndustryDashboard> createState() => _IndustryDashboardState();
@@ -15,6 +15,12 @@ class IndustryDashboard extends StatefulWidget {
 
 class _IndustryDashboardState extends State<IndustryDashboard> {
   int _currentIndex = 0;
+  String _companyName = 'Acme Labs';
+  String _industry = 'Technology & Innovation';
+  String _email = 'partnerships@acmelabs.example';
+  String _phone = '+91 98765 43210';
+  String _location = 'Bengaluru, India';
+  String _website = 'www.acmelabs.example';
 
   final List<Map<String, dynamic>> _projects = [
     {
@@ -75,7 +81,7 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: _showNotifications,
             icon: Icon(Icons.notifications_none, color: AppColors.textPrimary),
           ),
         ],
@@ -122,7 +128,7 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
     padding: EdgeInsets.all(20),
     children: [
       Text(
-        'Good morning, Acme Labs',
+        'Good morning, $_companyName',
         style: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 24,
@@ -204,7 +210,7 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
       SizedBox(height: 14),
       Center(
         child: Text(
-          'Acme Labs',
+          _companyName,
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 22,
@@ -214,22 +220,18 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
       ),
       Center(
         child: Text(
-          'Technology & Innovation',
+          _industry,
           style: TextStyle(color: AppColors.textSecondary),
         ),
       ),
       SizedBox(height: 28),
-      _profileRow(
-        Icons.email_outlined,
-        'Email',
-        'partnerships@acmelabs.example',
-      ),
-      _profileRow(Icons.phone_outlined, 'Phone', '+91 98765 43210'),
-      _profileRow(Icons.location_on_outlined, 'Location', 'Bengaluru, India'),
-      _profileRow(Icons.language_outlined, 'Website', 'www.acmelabs.example'),
+      _profileRow(Icons.email_outlined, 'Email', _email),
+      _profileRow(Icons.phone_outlined, 'Phone', _phone),
+      _profileRow(Icons.location_on_outlined, 'Location', _location),
+      _profileRow(Icons.language_outlined, 'Website', _website),
       SizedBox(height: 20),
       OutlinedButton.icon(
-        onPressed: () {},
+        onPressed: _showCompanyEditor,
         icon: Icon(Icons.edit_outlined),
         label: Text('Edit Company Details'),
         style: OutlinedButton.styleFrom(
@@ -240,6 +242,128 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
       ),
     ],
   );
+
+  void _showNotifications() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              'Notifications',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final activity in _activities)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.notifications_none,
+                  color: AppColors.accent,
+                ),
+                title: Text(
+                  activity['title'] ?? '',
+                  style: TextStyle(color: AppColors.textPrimary),
+                ),
+                subtitle: Text(
+                  activity['subtitle'] ?? '',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCompanyEditor() async {
+    final name = TextEditingController(text: _companyName);
+    final industry = TextEditingController(text: _industry);
+    final email = TextEditingController(text: _email);
+    final phone = TextEditingController(text: _phone);
+    final location = TextEditingController(text: _location);
+    final website = TextEditingController(text: _website);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          'Edit company details',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            children: [
+              _editorField(name, 'Company name'),
+              _editorField(industry, 'Industry'),
+              _editorField(email, 'Email'),
+              _editorField(phone, 'Phone'),
+              _editorField(location, 'Location'),
+              _editorField(website, 'Website'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      setState(() {
+        _companyName = name.text.trim().isEmpty
+            ? _companyName
+            : name.text.trim();
+        _industry = industry.text.trim().isEmpty
+            ? _industry
+            : industry.text.trim();
+        _email = email.text.trim().isEmpty ? _email : email.text.trim();
+        _phone = phone.text.trim().isEmpty ? _phone : phone.text.trim();
+        _location = location.text.trim().isEmpty
+            ? _location
+            : location.text.trim();
+        _website = website.text.trim().isEmpty ? _website : website.text.trim();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Company details updated for this session.'),
+        ),
+      );
+    }
+    name.dispose();
+    industry.dispose();
+    email.dispose();
+    phone.dispose();
+    location.dispose();
+    website.dispose();
+  }
+
+  Widget _editorField(TextEditingController controller, String label) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: controller,
+          style: TextStyle(color: AppColors.textPrimary),
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+      );
 
   Widget _statCard(String label, String value, IconData icon) => Expanded(
     child: Container(
@@ -482,7 +606,7 @@ class _IndustryDashboardState extends State<IndustryDashboard> {
 }
 
 class _ApplicantsSheet extends StatefulWidget {
-  _ApplicantsSheet({required this.project, required this.applicants});
+  const _ApplicantsSheet({required this.project, required this.applicants});
   final Map<String, dynamic> project;
   final List<Map<String, String>> applicants;
   @override

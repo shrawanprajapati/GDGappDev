@@ -4,7 +4,7 @@ import '../core/app_colors.dart';
 import '../core/app_routes.dart';
 
 class IndustryLoginPage extends StatefulWidget {
-  IndustryLoginPage({super.key});
+  const IndustryLoginPage({super.key});
 
   @override
   State<IndustryLoginPage> createState() => _IndustryLoginPageState();
@@ -90,7 +90,13 @@ class _IndustryLoginPageState extends State<IndustryLoginPage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Password reset is available after a company account is connected.',
+                      ),
+                    ),
+                  ),
                   child: Text(
                     'Forgot Password?',
                     style: TextStyle(color: AppColors.accent),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
-enum ThemePreset { warm, lavender, ocean }
+enum ThemePreset { iitIndore, warm, lavender, ocean }
 
 class AppThemeSettings {
   final ThemeMode mode;
@@ -9,14 +9,14 @@ class AppThemeSettings {
 
   const AppThemeSettings({
     this.mode = ThemeMode.dark,
-    this.preset = ThemePreset.warm,
+    this.preset = ThemePreset.iitIndore,
   });
 }
 
 class AppTheme {
   AppTheme._();
 
-  static const ThemePreset defaultPreset = ThemePreset.warm;
+  static const ThemePreset defaultPreset = ThemePreset.iitIndore;
   static const ThemeMode defaultMode = ThemeMode.light;
 
   static final settings = ValueNotifier(
@@ -48,6 +48,8 @@ class AppTheme {
 
   static Color _primary(ThemePreset preset) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return const Color(0xFF1D5A91);
       case ThemePreset.lavender:
         return const Color(0xFF8B6FE8);
       case ThemePreset.ocean:
@@ -59,6 +61,8 @@ class AppTheme {
 
   static Color _accent(ThemePreset preset) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return const Color(0xFFE6A84E);
       case ThemePreset.lavender:
         return const Color(0xFFE39AE8);
       case ThemePreset.ocean:
@@ -70,6 +74,8 @@ class AppTheme {
 
   static Color _background(ThemePreset preset, bool dark) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return dark ? const Color(0xFF081A2B) : const Color(0xFFF5F9FD);
       case ThemePreset.lavender:
         return dark ? const Color(0xFF171321) : const Color(0xFFFAF7FF);
       case ThemePreset.ocean:
@@ -81,6 +87,8 @@ class AppTheme {
 
   static Color _surface(ThemePreset preset, bool dark) {
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return dark ? const Color(0xFF102B46) : const Color(0xFFE6F0FA);
       case ThemePreset.lavender:
         return dark ? const Color(0xFF261D38) : const Color(0xFFF0EAFF);
       case ThemePreset.ocean:
@@ -93,6 +101,8 @@ class AppTheme {
   static Color _textPrimary(ThemePreset preset, bool dark) {
     if (dark) return const Color(0xFFFFF4E8);
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return dark ? const Color(0xFFF4F8FC) : const Color(0xFF112B46);
       case ThemePreset.lavender:
         return const Color(0xFF2B213D);
       case ThemePreset.ocean:
@@ -105,6 +115,8 @@ class AppTheme {
   static Color _textSecondary(ThemePreset preset, bool dark) {
     if (dark) return const Color(0xFFCDBBAE);
     switch (preset) {
+      case ThemePreset.iitIndore:
+        return dark ? const Color(0xFFB7C8D9) : const Color(0xFF5D7185);
       case ThemePreset.lavender:
         return const Color(0xFF6E5B82);
       case ThemePreset.ocean:

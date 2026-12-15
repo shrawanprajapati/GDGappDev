@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 
 class HiringPipelinePage extends StatefulWidget {
-  HiringPipelinePage({super.key});
+  const HiringPipelinePage({super.key});
 
   @override
   State<HiringPipelinePage> createState() => _HiringPipelinePageState();

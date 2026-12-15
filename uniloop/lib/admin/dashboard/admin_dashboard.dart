@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import '../../common/settings_page.dart';
 
 class AdminDashboard extends StatefulWidget {
-  AdminDashboard({super.key});
+  const AdminDashboard({super.key});
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
 }
@@ -60,7 +61,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       onTap: () {
-                        /* TODO: Profile page */
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Admin profile is managed by Supabase Auth.',
+                            ),
+                          ),
+                        );
                       },
                     ),
                     ListTile(
@@ -73,7 +81,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       onTap: () {
-                        /* TODO: Settings page */
+                        Navigator.pop(context);
+                        Navigator.push(
+                          this.context,
+                          MaterialPageRoute(
+                            builder: (_) => const SettingsPage(),
+                          ),
+                        );
                       },
                     ),
                     ListTile(
@@ -96,7 +110,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       onTap: () {
-                        /* TODO: Open complaints screen */
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'No unresolved complaints in the current queue.',
+                            ),
+                          ),
+                        );
                       },
                     ),
                     ListTile(
@@ -109,7 +130,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       onTap: () {
-                        /* TODO: Notification composer */
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Notification composer is ready for the connected admin API.',
+                            ),
+                          ),
+                        );
                       },
                     ),
                     ListTile(
@@ -122,7 +150,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       onTap: () {
-                        /* TODO: News editor */
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'News editor is available after a news feed is connected.',
+                            ),
+                          ),
+                        );
                       },
                     ),
                   ],

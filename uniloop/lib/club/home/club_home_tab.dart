@@ -8,11 +8,13 @@ class ClubHomeTab extends StatelessWidget {
   const ClubHomeTab({
     super.key,
     this.client,
+    this.localRow,
     required this.id,
     required this.kind,
     required this.campus,
   });
   final SupabaseClient? client;
+  final Map<String, dynamic>? localRow;
   final String id, campus;
   final PageKind kind;
 
@@ -20,6 +22,7 @@ class ClubHomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClubLive(
       client: client,
+      localRow: localRow,
       id: id,
       kind: kind,
       campus: campus,
@@ -81,6 +84,7 @@ class ClubHomeTab extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => ClubLive(
                     client: client,
+                    localRow: localRow,
                     id: id,
                     kind: kind,
                     campus: campus,
